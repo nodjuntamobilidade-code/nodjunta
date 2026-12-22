@@ -1,4 +1,3 @@
-
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -11,6 +10,8 @@ import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trip.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
+
+import { errorHandler } from './middlewares/error.middleware';
 
 const app = express();
 
@@ -36,11 +37,15 @@ app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/payments', paymentRoutes);
 
+// Rota não encontrada
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
     message: 'Rota não encontrada.'
   });
 });
+
+// Tratamento centralizado de erros — deve ficar no final
+app.use(errorHandler);
 
 export default app;
