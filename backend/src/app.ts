@@ -10,6 +10,7 @@ import profileRoutes from './routes/profile.routes';
 import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trip.routes';
 import vehicleRoutes from './routes/vehicle.routes';
+import paymentRoutes from './routes/payment.routes';
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/driver', driverRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
+app.use('/api/payments', paymentRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
