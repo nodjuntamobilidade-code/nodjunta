@@ -10,6 +10,7 @@ import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trip.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
+import notificationRoutes from './routes/notification.routes';
 
 import { errorHandler } from './middlewares/error.middleware';
 import {
@@ -24,7 +25,6 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
 
-// Proteção geral: máximo de 100 pedidos em 15 minutos
 app.use(generalLimiter);
 
 app.get('/', (_req, res) => {
@@ -37,17 +37,14 @@ app.get('/', (_req, res) => {
 });
 
 app.use('/api/health', healthRoutes);
-
-// Proteção adicional para registo e início de sessão
 app.use('/api/auth', authLimiter, authRoutes);
-
 app.use('/api/profile', profileRoutes);
 app.use('/api/driver', driverRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/notifications', notificationRoutes);
 
-// Rota não encontrada
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
@@ -55,7 +52,6 @@ app.use((_req, res) => {
   });
 });
 
-// Tratamento centralizado de erros
 app.use(errorHandler);
 
 export default app;
