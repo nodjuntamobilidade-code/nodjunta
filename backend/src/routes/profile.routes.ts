@@ -17,10 +17,11 @@ router.get('/me', async (req: Request, res: Response) => {
     }
 
     const token = authorization.substring(7);
-    const supabase = getSupabaseClient();
 
+    // Validar a sessão do utilizador
+    const publicClient = getSupabaseClient();
     const { data: authData, error: authError } =
-      await supabase.auth.getUser(token);
+      await publicClient.auth.getUser(token);
 
     if (authError || !authData.user) {
       return res.status(401).json({
@@ -28,6 +29,9 @@ router.get('/me', async (req: Request, res: Response) => {
         message: 'Sessão inválida ou expirada.'
       });
     }
+
+    // Consultar a base de dados com o token do utilizador
+    const supabase = getSupabaseClient(token);
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
