@@ -4,7 +4,6 @@ import { getSupabaseClient } from '../config/supabase';
 
 const router = Router();
 
-// OBTER UTILIZADOR AUTENTICADO
 async function getAuthenticatedUser(token: string) {
   const supabase = getSupabaseClient();
 
@@ -17,7 +16,7 @@ async function getAuthenticatedUser(token: string) {
   return data.user;
 }
 
-// CONSULTAR VIAGENS DISPONÍVEIS
+// CONSULTAR VIAGENS DISPONÍVEIS PARA MOTORISTAS
 router.get('/available', async (req: Request, res: Response) => {
   try {
     const authorization = req.headers.authorization;
@@ -41,9 +40,22 @@ router.get('/available', async (req: Request, res: Response) => {
 
     const supabase = getSupabaseClient(token);
 
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (profile?.role !== 'driver') {
+      return res.status(403).json({
+        success: false,
+        message: 'Apenas motoristas podem consultar viagens disponíveis.'
+      });
+    }
+
     const { data, error } = await supabase
       .from('trips')
-      .select('*')
+      .select('id, pickup_address, destination_address, estimated_price, status, created_at')
       .eq('status', 'requested')
       .order('created_at', { ascending: false });
 
@@ -90,16 +102,16 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     const {
-      pickup_location,
-      destination,
-      price
+      pickup_address,
+      destination_address,
+      estimated_price
     } = req.body;
 
     if (
-      typeof pickup_location !== 'string' ||
-      typeof destination !== 'string' ||
-      !pickup_location.trim() ||
-      !destination.trim()
+      typeof pickup_address !== 'string' ||
+      typeof destination_address !== 'string' ||
+      !pickup_address.trim() ||
+      !destination_address.trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -108,12 +120,16 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     if (
-      price !== undefined &&
-      (typeof price !== 'number' || !Number.isFinite(price) || price <= 0)
+      estimated_price !== undefined &&
+      (
+        typeof estimated_price !== 'number' ||
+        !Number.isFinite(estimated_price) ||
+        estimated_price <= 0
+      )
     ) {
       return res.status(400).json({
         success: false,
-        message: 'O preço deve ser um número positivo.'
+        message: 'O preço estimado deve ser um número positivo.'
       });
     }
 
@@ -136,9 +152,9 @@ router.post('/', async (req: Request, res: Response) => {
       .from('trips')
       .insert({
         passenger_id: user.id,
-        pickup_location: pickup_location.trim(),
-        destination: destination.trim(),
-        price: price ?? 0,
+        pickup_address: pickup_address.trim(),
+        destination_address: destination_address.trim(),
+        estimated_price: estimated_price ?? null,
         status: 'requested'
       })
       .select()
@@ -164,7 +180,7 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// CONSULTAR AS VIAGENS DO PASSAGEIRO
+// CONSULTAR HISTÓRICO DO PASSAGEIRO
 router.get('/my-trips', async (req: Request, res: Response) => {
   try {
     const authorization = req.headers.authorization;
@@ -187,6 +203,19 @@ router.get('/my-trips', async (req: Request, res: Response) => {
     }
 
     const supabase = getSupabaseClient(token);
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (profile?.role !== 'passenger') {
+      return res.status(403).json({
+        success: false,
+        message: 'Esta área é exclusiva para passageiros.'
+      });
+    }
 
     const { data, error } = await supabase
       .from('trips')
