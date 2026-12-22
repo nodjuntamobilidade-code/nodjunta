@@ -16,6 +16,35 @@ async function getAuthenticatedUser(token: string) {
   return data.user;
 }
 
+async function getApprovedDriver(
+  token: string,
+  userId: string
+) {
+  const supabase = getSupabaseClient(token);
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .single();
+
+  if (profile?.role !== 'driver') {
+    return null;
+  }
+
+  const { data: driver } = await supabase
+    .from('driver_profiles')
+    .select('verification_status')
+    .eq('id', userId)
+    .single();
+
+  if (driver?.verification_status !== 'approved') {
+    return null;
+  }
+
+  return supabase;
+}
+
 // CONSULTAR PERFIL DO MOTORISTA
 router.get('/me', async (req: Request, res: Response) => {
   try {
@@ -106,35 +135,14 @@ router.patch('/trips/:id/accept', async (req: Request, res: Response) => {
       });
     }
 
-    const supabase = getSupabaseClient(token);
+    const supabase = await getApprovedDriver(token, user.id);
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (profile?.role !== 'driver') {
+    if (!supabase) {
       return res.status(403).json({
         success: false,
-        message: 'Apenas motoristas podem aceitar viagens.'
+        message: 'Apenas motoristas aprovados podem aceitar viagens.'
       });
     }
-
-    const { data: driver } = await supabase
-      .from('driver_profiles')
-      .select('verification_status')
-      .eq('id', user.id)
-      .single();
-
-    if (driver?.verification_status !== 'approved') {
-      return res.status(403).json({
-        success: false,
-        message: 'O motorista precisa de aprovação para aceitar viagens.'
-      });
-    }
-
-    const tripId = req.params.id;
 
     const { data: trip, error } = await supabase
       .from('trips')
@@ -142,7 +150,7 @@ router.patch('/trips/:id/accept', async (req: Request, res: Response) => {
         driver_id: user.id,
         status: 'accepted'
       })
-      .eq('id', tripId)
+      .eq('id', req.params.id)
       .eq('status', 'requested')
       .select()
       .maybeSingle();
@@ -154,7 +162,7 @@ router.patch('/trips/:id/accept', async (req: Request, res: Response) => {
     if (!trip) {
       return res.status(409).json({
         success: false,
-        message: 'Esta viagem já foi aceite ou não está disponível.'
+        message: 'Viagem indisponível ou já aceite.'
       });
     }
 
@@ -170,6 +178,88 @@ router.patch('/trips/:id/accept', async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: 'Não foi possível aceitar a viagem.'
+    });
+  }
+});
+
+// INICIAR OU CONCLUIR UMA VIAGEM
+router.patch('/trips/:id/status', async (req: Request, res: Response) => {
+  try {
+    const authorization = req.headers.authorization;
+
+    if (!authorization?.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Autenticação necessária.'
+      });
+    }
+
+    const token = authorization.substring(7);
+    const user = await getAuthenticatedUser(token);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Sessão inválida.'
+      });
+    }
+
+    const { status } = req.body;
+
+    if (!['in_progress', 'completed'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Estado inválido. Usa in_progress ou completed.'
+      });
+    }
+
+    const supabase = await getApprovedDriver(token, user.id);
+
+    if (!supabase) {
+      return res.status(403).json({
+        success: false,
+        message: 'Apenas motoristas aprovados podem atualizar viagens.'
+      });
+    }
+
+    const previousStatus = status === 'in_progress'
+      ? 'accepted'
+      : 'in_progress';
+
+    const { data: trip, error } = await supabase
+      .from('trips')
+      .update({ status })
+      .eq('id', req.params.id)
+      .eq('driver_id', user.id)
+      .eq('status', previousStatus)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    if (!trip) {
+      return res.status(409).json({
+        success: false,
+        message: 'Viagem não encontrada ou transição de estado inválida.'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: status === 'completed'
+        ? 'Viagem concluída com sucesso.'
+        : 'Viagem iniciada com sucesso.',
+      trip
+    });
+
+  } catch (error) {
+    console.error('Erro ao atualizar viagem:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Não foi possível atualizar a viagem.'
     });
   }
 });
