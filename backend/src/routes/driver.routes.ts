@@ -4,7 +4,7 @@ import { getSupabaseClient } from '../config/supabase';
 
 const router = Router();
 
-// CONSULTAR PERFIL DO MOTORISTA
+// CONSULTAR PERFIL DO MOTORISTA AUTENTICADO
 router.get('/me', async (req: Request, res: Response) => {
   try {
     const authorization = req.headers.authorization;
@@ -17,10 +17,12 @@ router.get('/me', async (req: Request, res: Response) => {
     }
 
     const token = authorization.substring(7);
-    const supabase = getSupabaseClient();
+
+    // Validar a sessão
+    const publicClient = getSupabaseClient();
 
     const { data: authData, error: authError } =
-      await supabase.auth.getUser(token);
+      await publicClient.auth.getUser(token);
 
     if (authError || !authData.user) {
       return res.status(401).json({
@@ -28,6 +30,9 @@ router.get('/me', async (req: Request, res: Response) => {
         message: 'Sessão inválida ou expirada.'
       });
     }
+
+    // Utilizar o token do utilizador nas consultas
+    const supabase = getSupabaseClient(token);
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
