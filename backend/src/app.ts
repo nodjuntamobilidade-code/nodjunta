@@ -6,6 +6,7 @@ import morgan from 'morgan';
 
 import healthRoutes from './routes/health.routes';
 import authRoutes from './routes/auth.routes';
+import profileRoutes from './routes/profile.routes';
 
 const app = express();
 
@@ -23,13 +24,10 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Verificação do servidor
 app.use('/api/health', healthRoutes);
-
-// Autenticação
 app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
 
-// Rota não encontrada
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
