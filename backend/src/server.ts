@@ -1,32 +1,14 @@
 
-import express from "express";
-import cors from "cors";
-import "dotenv/config";
+import dotenv from 'dotenv';
+import app from './app';
 
-const app = express();
+dotenv.config();
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.json());
-
-app.get("/", (_req, res) => {
-  res.json({
-    message: "Bem-vindo ao servidor NÔDJUNTA MOBILIDADE",
-    slogan: "Juntos chegamos mais longe."
-  });
-});
-
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({
-    status: "online",
-    service: "NÔDJUNTA MOBILIDADE API",
-    city: "Bissau",
-    country: "Guiné-Bissau",
-    timestamp: new Date().toISOString()
-  });
-});
-
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`NÔDJUNTA API a funcionar na porta ${PORT}`);
+app.listen(PORT, () => {
+  console.log('================================');
+  console.log('NÔDJUNTA MOBILIDADE');
+  console.log(`Servidor iniciado na porta ${PORT}`);
+  console.log('================================');
 });
