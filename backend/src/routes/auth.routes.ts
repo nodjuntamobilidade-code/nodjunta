@@ -1,29 +1,23 @@
 
 import { Router } from 'express';
+import { validateRegisterInput } from '../validators/auth.validator';
 
 const router = Router();
 
-// Registo de utilizador
+// Registo de passageiros e motoristas
 router.post('/register', (req, res) => {
-  const { name, email, phone, password, role } = req.body;
+  const validation = validateRegisterInput(req.body);
 
-  if (!name || !email || !phone || !password || !role) {
+  if (!validation.valid) {
     return res.status(400).json({
       success: false,
-      message: 'Todos os campos são obrigatórios.'
-    });
-  }
-
-  if (!['passenger', 'driver'].includes(role)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Tipo de utilizador inválido.'
+      message: validation.message
     });
   }
 
   return res.status(501).json({
     success: false,
-    message: 'Registo preparado. A ligação à base de dados será implementada na próxima etapa.'
+    message: 'Dados validados. A gravação na base de dados será implementada na próxima etapa.'
   });
 });
 
