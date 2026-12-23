@@ -18,6 +18,7 @@ import adminStatsRoutes from './routes/admin-stats.routes';
 import adminUsersRoutes from './routes/admin-users.routes';
 import adminUserDetailsRoutes from './routes/admin-user-details.routes';
 import adminUserStatusRoutes from './routes/admin-user-status.routes';
+import adminLogsRoutes from './routes/admin-logs.routes';
 
 import { errorHandler } from './middlewares/error.middleware';
 import {
@@ -57,6 +58,7 @@ app.use('/api/admin/stats', adminStatsRoutes);
 app.use('/api/admin/users', adminUsersRoutes);
 app.use('/api/admin/users', adminUserDetailsRoutes);
 app.use('/api/admin/users', adminUserStatusRoutes);
+app.use('/api/admin/logs', adminLogsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
