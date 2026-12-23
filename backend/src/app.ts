@@ -1,3 +1,4 @@
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -13,6 +14,7 @@ import paymentRoutes from './routes/payment.routes';
 import notificationRoutes from './routes/notification.routes';
 import adminRoutes from './routes/admin.routes';
 import adminStatsRoutes from './routes/admin-stats.routes';
+import adminUsersRoutes from './routes/admin-users.routes';
 
 import { errorHandler } from './middlewares/error.middleware';
 import {
@@ -46,8 +48,10 @@ app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
+
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/stats', adminStatsRoutes);
+app.use('/api/admin/users', adminUsersRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
