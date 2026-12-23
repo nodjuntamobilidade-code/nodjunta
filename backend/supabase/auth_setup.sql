@@ -1,7 +1,6 @@
-
 -- ==========================================
 -- NÔDJUNTA MOBILIDADE
--- AUTHENTICATION SETUP
+-- REGISTO AUTOMÁTICO DE UTILIZADORES
 -- ==========================================
 
 create or replace function public.handle_new_user()
@@ -11,14 +10,30 @@ security definer
 set search_path = ''
 as $$
 declare
-    user_role text;
+    selected_role text;
+    selected_license text;
 begin
-    -- Aceitar apenas passageiros ou motoristas
-    user_role := case
-        when new.raw_user_meta_data ->> 'role' = 'driver'
-        then 'driver'
-        else 'passenger'
-    end;
+
+    -- Aceitar apenas passageiro ou motorista
+    selected_role :=
+        coalesce(new.raw_user_meta_data ->> 'role', 'passenger');
+
+    if selected_role not in ('passenger', 'driver') then
+        selected_role := 'passenger';
+    end if;
+
+    selected_license :=
+        nullif(
+            trim(new.raw_user_meta_data ->> 'license_number'),
+            ''
+        );
+
+    -- Exigir carta de condução aos motoristas
+    if selected_role = 'driver'
+       and selected_license is null then
+        raise exception
+            'O número da carta de condução é obrigatório.';
+    end if;
 
     -- Criar perfil do utilizador
     insert into public.profiles (
@@ -30,15 +45,16 @@ begin
     values (
         new.id,
         coalesce(
-            new.raw_user_meta_data ->> 'full_name',
+            nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
             'Utilizador'
         ),
-        new.raw_user_meta_data ->> 'phone',
-        user_role
+        nullif(trim(new.raw_user_meta_data ->> 'phone'), ''),
+        selected_role
     );
 
     -- Criar perfil do motorista
-    if user_role = 'driver' then
+    if selected_role = 'driver' then
+
         insert into public.driver_profiles (
             id,
             license_number,
@@ -46,16 +62,17 @@ begin
         )
         values (
             new.id,
-            new.raw_user_meta_data ->> 'license_number',
+            selected_license,
             'pending'
         );
+
     end if;
 
     return new;
 end;
 $$;
 
--- Garantir que o trigger está ativo
+-- Recriar o trigger de registo
 drop trigger if exists on_auth_user_created
 on auth.users;
 
@@ -65,5 +82,5 @@ for each row
 execute procedure public.handle_new_user();
 
 -- ==========================================
--- FIM DA CONFIGURAÇÃO
+-- FIM
 -- ==========================================
