@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { authMiddleware } from '../middlewares/auth.middleware';
 import { roleMiddleware } from '../middlewares/role.middleware';
@@ -5,7 +6,7 @@ import { roleMiddleware } from '../middlewares/role.middleware';
 const router = Router();
 
 router.get(
-  '/:id',
+  '/details/:id',
   authMiddleware,
   roleMiddleware('admin'),
   async (req, res) => {
