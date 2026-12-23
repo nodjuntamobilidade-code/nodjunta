@@ -1,18 +1,19 @@
+
 import { Request, Response, NextFunction } from 'express';
 
 export type UserRole = 'passenger' | 'driver' | 'admin';
 
 export function requireRole(...allowedRoles: UserRole[]) {
-  return async (
+  return (
     _req: Request,
     res: Response,
     next: NextFunction
-  ): Promise<void> => {
+  ): void => {
     try {
       const user = res.locals.user;
-      const supabase = res.locals.supabase;
+      const userRole = res.locals.userRole;
 
-      if (!user || !supabase) {
+      if (!user) {
         res.status(401).json({
           success: false,
           message: 'Autenticação necessária.'
@@ -20,21 +21,7 @@ export function requireRole(...allowedRoles: UserRole[]) {
         return;
       }
 
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-
-      if (error || !profile) {
-        res.status(403).json({
-          success: false,
-          message: 'Perfil não encontrado ou sem autorização.'
-        });
-        return;
-      }
-
-      if (!allowedRoles.includes(profile.role as UserRole)) {
+      if (!userRole || !allowedRoles.includes(userRole as UserRole)) {
         res.status(403).json({
           success: false,
           message: 'Não tens autorização para realizar esta operação.'
@@ -42,7 +29,6 @@ export function requireRole(...allowedRoles: UserRole[]) {
         return;
       }
 
-      res.locals.userRole = profile.role;
       next();
 
     } catch (error) {
@@ -55,3 +41,6 @@ export function requireRole(...allowedRoles: UserRole[]) {
     }
   };
 }
+
+// Compatibilidade com as rotas existentes
+export const roleMiddleware = requireRole;
