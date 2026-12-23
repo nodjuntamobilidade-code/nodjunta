@@ -1,11 +1,25 @@
 
 import { Router } from 'express';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { authMiddleware } from '../middlewares/auth.middleware';
 import { roleMiddleware } from '../middlewares/role.middleware';
 
 const router = Router();
 
-// CONSULTAR VIAGENS DISPONÍVEIS PARA MOTORISTAS
+async function isApprovedDriver(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('driver_profiles')
+    .select('verification_status')
+    .eq('id', userId)
+    .maybeSingle();
+
+  return !error && data?.verification_status === 'approved';
+}
+
+// CONSULTAR VIAGENS DISPONÍVEIS
 router.get(
   '/available',
   authMiddleware,
@@ -15,20 +29,7 @@ router.get(
       const supabase = res.locals.supabase;
       const user = res.locals.user;
 
-      const { data: driver, error: driverError } = await supabase
-        .from('driver_profiles')
-        .select('verification_status')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (driverError) {
-        return res.status(500).json({
-          success: false,
-          message: 'Erro ao verificar o registo do motorista.'
-        });
-      }
-
-      if (!driver || driver.verification_status !== 'approved') {
+      if (!(await isApprovedDriver(supabase, user.id))) {
         return res.status(403).json({
           success: false,
           message: 'Apenas motoristas aprovados podem consultar viagens.'
@@ -37,20 +38,13 @@ router.get(
 
       const { data, error } = await supabase
         .from('trips')
-        .select(`
-          id,
-          pickup_address,
-          destination_address,
-          estimated_price,
-          status,
-          created_at
-        `)
+        .select('id, pickup_address, destination_address, estimated_price, status, created_at')
         .eq('status', 'requested')
+        .is('driver_id', null)
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Erro ao consultar viagens:', error);
-
+        console.error(error);
         return res.status(500).json({
           success: false,
           message: 'Não foi possível consultar as viagens.'
@@ -59,13 +53,10 @@ router.get(
 
       return res.status(200).json({
         success: true,
-        message: 'Viagens disponíveis consultadas.',
         trips: data
       });
-
     } catch (error) {
-      console.error('Erro ao consultar viagens:', error);
-
+      console.error(error);
       return res.status(500).json({
         success: false,
         message: 'Erro interno ao consultar viagens.'
@@ -130,8 +121,7 @@ router.post(
         .single();
 
       if (error) {
-        console.error('Erro ao criar viagem:', error);
-
+        console.error(error);
         return res.status(500).json({
           success: false,
           message: 'Não foi possível criar a solicitação de viagem.'
@@ -143,10 +133,8 @@ router.post(
         message: 'Solicitação de viagem criada com sucesso.',
         trip: data
       });
-
     } catch (error) {
-      console.error('Erro ao criar viagem:', error);
-
+      console.error(error);
       return res.status(500).json({
         success: false,
         message: 'Erro interno ao criar a viagem.'
@@ -155,7 +143,7 @@ router.post(
   }
 );
 
-// CONSULTAR HISTÓRICO DO PASSAGEIRO
+// HISTÓRICO DO PASSAGEIRO
 router.get(
   '/my-trips',
   authMiddleware,
@@ -172,24 +160,20 @@ router.get(
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Erro ao consultar histórico:', error);
-
+        console.error(error);
         return res.status(500).json({
           success: false,
-          message: 'Não foi possível consultar o histórico de viagens.'
+          message: 'Não foi possível consultar o histórico.'
         });
       }
 
       return res.status(200).json({
         success: true,
-        message: 'Histórico de viagens consultado.',
         total: data.length,
         trips: data
       });
-
     } catch (error) {
-      console.error('Erro ao consultar histórico:', error);
-
+      console.error(error);
       return res.status(500).json({
         success: false,
         message: 'Erro interno ao consultar o histórico.'
@@ -198,7 +182,7 @@ router.get(
   }
 );
 
-// CONSULTAR HISTÓRICO DO MOTORISTA
+// HISTÓRICO DO MOTORISTA
 router.get(
   '/driver/my-trips',
   authMiddleware,
@@ -215,8 +199,7 @@ router.get(
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Erro ao consultar histórico do motorista:', error);
-
+        console.error(error);
         return res.status(500).json({
           success: false,
           message: 'Não foi possível consultar o histórico do motorista.'
@@ -225,17 +208,185 @@ router.get(
 
       return res.status(200).json({
         success: true,
-        message: 'Histórico do motorista consultado.',
         total: data.length,
         trips: data
       });
-
     } catch (error) {
-      console.error('Erro ao consultar histórico do motorista:', error);
-
+      console.error(error);
       return res.status(500).json({
         success: false,
-        message: 'Erro interno ao consultar o histórico do motorista.'
+        message: 'Erro interno ao consultar o histórico.'
+      });
+    }
+  }
+);
+
+// ACEITAR UMA VIAGEM
+router.patch(
+  '/:id/accept',
+  authMiddleware,
+  roleMiddleware('driver'),
+  async (req, res) => {
+    try {
+      const user = res.locals.user;
+      const supabase = res.locals.supabase;
+
+      if (!(await isApprovedDriver(supabase, user.id))) {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas motoristas aprovados podem aceitar viagens.'
+        });
+      }
+
+      const { data, error } = await supabase
+        .from('trips')
+        .update({
+          driver_id: user.id,
+          status: 'accepted'
+        })
+        .eq('id', req.params.id)
+        .eq('status', 'requested')
+        .is('driver_id', null)
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erro ao aceitar viagem:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível aceitar a viagem.'
+        });
+      }
+
+      if (!data) {
+        return res.status(409).json({
+          success: false,
+          message: 'Esta viagem já foi aceite ou não está disponível.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Viagem aceite com sucesso.',
+        trip: data
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao aceitar a viagem.'
+      });
+    }
+  }
+);
+
+// INICIAR UMA VIAGEM
+router.patch(
+  '/:id/start',
+  authMiddleware,
+  roleMiddleware('driver'),
+  async (req, res) => {
+    try {
+      const user = res.locals.user;
+      const supabase = res.locals.supabase;
+
+      if (!(await isApprovedDriver(supabase, user.id))) {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas motoristas aprovados podem iniciar viagens.'
+        });
+      }
+
+      const { data, error } = await supabase
+        .from('trips')
+        .update({ status: 'in_progress' })
+        .eq('id', req.params.id)
+        .eq('driver_id', user.id)
+        .eq('status', 'accepted')
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erro ao iniciar viagem:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível iniciar a viagem.'
+        });
+      }
+
+      if (!data) {
+        return res.status(409).json({
+          success: false,
+          message: 'Viagem não encontrada ou não está aceite por este motorista.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Viagem iniciada com sucesso.',
+        trip: data
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao iniciar a viagem.'
+      });
+    }
+  }
+);
+
+// CONCLUIR UMA VIAGEM
+router.patch(
+  '/:id/complete',
+  authMiddleware,
+  roleMiddleware('driver'),
+  async (req, res) => {
+    try {
+      const user = res.locals.user;
+      const supabase = res.locals.supabase;
+
+      if (!(await isApprovedDriver(supabase, user.id))) {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas motoristas aprovados podem concluir viagens.'
+        });
+      }
+
+      const { data, error } = await supabase
+        .from('trips')
+        .update({ status: 'completed' })
+        .eq('id', req.params.id)
+        .eq('driver_id', user.id)
+        .eq('status', 'in_progress')
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erro ao concluir viagem:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível concluir a viagem.'
+        });
+      }
+
+      if (!data) {
+        return res.status(409).json({
+          success: false,
+          message: 'Viagem não encontrada ou não está em andamento por este motorista.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Viagem concluída com sucesso.',
+        trip: data
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao concluir a viagem.'
       });
     }
   }
