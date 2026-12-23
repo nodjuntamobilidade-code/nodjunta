@@ -11,6 +11,7 @@ import tripRoutes from './routes/trip.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
 import notificationRoutes from './routes/notification.routes';
+import adminRoutes from './routes/admin.routes';
 
 import { errorHandler } from './middlewares/error.middleware';
 import {
@@ -44,6 +45,7 @@ app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
