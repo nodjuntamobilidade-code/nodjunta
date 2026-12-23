@@ -12,10 +12,12 @@ import tripRoutes from './routes/trip.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
 import notificationRoutes from './routes/notification.routes';
+
 import adminRoutes from './routes/admin.routes';
 import adminStatsRoutes from './routes/admin-stats.routes';
 import adminUsersRoutes from './routes/admin-users.routes';
 import adminUserDetailsRoutes from './routes/admin-user-details.routes';
+import adminUserStatusRoutes from './routes/admin-user-status.routes';
 
 import { errorHandler } from './middlewares/error.middleware';
 import {
@@ -54,6 +56,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/admin/stats', adminStatsRoutes);
 app.use('/api/admin/users', adminUsersRoutes);
 app.use('/api/admin/users', adminUserDetailsRoutes);
+app.use('/api/admin/users', adminUserStatusRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
