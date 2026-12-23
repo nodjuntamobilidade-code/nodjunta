@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction } from 'express';
 import { getSupabaseClient } from '../config/supabase';
 
@@ -32,8 +33,34 @@ export async function requireAuth(
       return;
     }
 
+    const authenticatedClient = getSupabaseClient(token);
+
+    const { data: profile, error: profileError } =
+      await authenticatedClient
+        .from('profiles')
+        .select('id, role, is_active')
+        .eq('id', data.user.id)
+        .maybeSingle();
+
+    if (profileError || !profile) {
+      res.status(403).json({
+        success: false,
+        message: 'Não foi possível verificar o perfil da conta.'
+      });
+      return;
+    }
+
+    if (profile.is_active !== true) {
+      res.status(403).json({
+        success: false,
+        message: 'A tua conta está desativada. Contacta o administrador.'
+      });
+      return;
+    }
+
     res.locals.user = data.user;
-    res.locals.supabase = getSupabaseClient(token);
+    res.locals.userRole = profile.role;
+    res.locals.supabase = authenticatedClient;
 
     next();
 
@@ -46,3 +73,5 @@ export async function requireAuth(
     });
   }
 }
+
+export const authMiddleware = requireAuth;
