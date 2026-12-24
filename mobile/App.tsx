@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, SafeAreaView } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import React, {
+  useEffect,
+  useState,
+} from 'react';
 
 import LoginScreen from './src/screens/LoginScreen';
 import LoadingScreen from './src/screens/LoadingScreen';
@@ -9,11 +10,16 @@ import MainMenuScreen, {
 } from './src/screens/MainMenuScreen';
 
 import RequestTripScreen from './src/screens/RequestTripScreen';
-import DriverPage from './src/components/DriverPage';
+import DriverPage from './src/screens/DriverPage';
 import DriverGPSScreen from './src/screens/DriverGPSScreen';
-import NotificationsScreen from './src/screens/NotificationsScreen';
 import TripHistoryScreen from './src/screens/TripHistoryScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
+
+import ActiveTripsScreen from './src/screens/ActiveTripsScreen';
+import TripLocationScreen from './src/screens/TripLocationScreen';
+import TripDetailsViewScreen from './src/screens/TripDetailsViewScreen';
+import PaymentScreen from './src/screens/PaymentScreen';
 
 import {
   Session,
@@ -27,147 +33,255 @@ import {
   UserProfile,
 } from './src/services/profile';
 
-import { colors } from './src/theme/colors';
+type AppPage =
+  | MenuPage
+  | 'tripDetails'
+  | 'payment';
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [session, setSession] =
+    useState<Session | null>(null);
+
+  const [profile, setProfile] =
+    useState<UserProfile | null>(null);
+
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState<MenuPage>('home');
+
+  const [page, setPage] =
+    useState<AppPage>('home');
+
+  const [selectedTripId, setSelectedTripId] =
+    useState<string | null>(null);
 
   useEffect(() => {
-    async function restore() {
+    async function restoreSession() {
       try {
         const saved = await getSession();
 
         if (saved) {
-          const userProfile = await getProfile(saved.accessToken);
-          setProfile(userProfile);
+          const userProfile = await getProfile(
+            saved.accessToken
+          );
+
           setSession(saved);
+          setProfile(userProfile);
         }
-      } catch {
-        await clearSession().catch(() => {});
+      } catch (error) {
+        console.error(
+          'Erro ao restaurar sessão:',
+          error
+        );
+
+        await clearSession();
       } finally {
         setLoading(false);
       }
     }
 
-    restore();
+    restoreSession();
   }, []);
 
-  async function handleLogin(next: Session) {
-    setLoading(true);
-
+  async function handleLogin(
+    newSession: Session
+  ) {
     try {
-      const userProfile = await getProfile(next.accessToken);
-      await saveSession(next);
+      setLoading(true);
 
+      const userProfile = await getProfile(
+        newSession.accessToken
+      );
+
+      await saveSession(newSession);
+
+      setSession(newSession);
       setProfile(userProfile);
-      setSession(next);
       setPage('home');
-    } catch {
-      Alert.alert('Erro', 'Não foi possível carregar a conta.');
+    } catch (error) {
+      console.error('Erro no login:', error);
     } finally {
       setLoading(false);
     }
   }
 
   async function handleLogout() {
-    try {
-      await clearSession();
-    } catch {
-      Alert.alert('Erro', 'Não foi possível limpar a sessão.');
-      return;
-    }
+    await clearSession();
 
     setSession(null);
     setProfile(null);
+    setSelectedTripId(null);
     setPage('home');
   }
 
   function goHome() {
+    setSelectedTripId(null);
     setPage('home');
   }
 
-  function renderPage() {
-    if (loading) return <LoadingScreen />;
-
-    if (!session || !profile) {
-      return <LoginScreen onLogin={handleLogin} />;
-    }
-
-    switch (page) {
-      case 'request':
-        return (
-          <RequestTripScreen
-            token={session.accessToken}
-            passengerId={session.userId}
-            onBack={goHome}
-            onSuccess={goHome}
-          />
-        );
-
-      case 'driver':
-        return (
-          <DriverPage
-            token={session.accessToken}
-            driverId={session.userId}
-            onBack={goHome}
-          />
-        );
-
-      case 'gps':
-        return (
-          <DriverGPSScreen
-            token={session.accessToken}
-            onBack={goHome}
-          />
-        );
-
-      case 'history':
-        return (
-          <TripHistoryScreen
-            token={session.accessToken}
-            onBack={goHome}
-          />
-        );
-
-      case 'notifications':
-        return (
-          <NotificationsScreen
-            token={session.accessToken}
-            onBack={goHome}
-          />
-        );
-
-      case 'profile':
-        return (
-          <ProfileScreen
-            token={session.accessToken}
-            onBack={goHome}
-            onLogout={handleLogout}
-          />
-        );
-
-      default:
-        return (
-          <MainMenuScreen
-            role={profile.role}
-            onNavigate={setPage}
-          />
-        );
-    }
+  function openTripDetails(tripId: string) {
+    setSelectedTripId(tripId);
+    setPage('tripDetails');
   }
 
-  return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        backgroundColor: colors.background,
-      }}
-    >
-      <StatusBar style="dark" />
-      {renderPage()}
-    </SafeAreaView>
-  );
+  function openTripLocation(tripId: string) {
+    setSelectedTripId(tripId);
+    setPage('tripLocation');
+  }
+
+  function openPayment(tripId: string) {
+    setSelectedTripId(tripId);
+    setPage('payment');
+  }
+
+  function backToActiveTrips() {
+    setSelectedTripId(null);
+    setPage('active');
+  }
+
+  function backToDetails() {
+    setPage('tripDetails');
+  }
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!session || !profile) {
+    return (
+      <LoginScreen onLogin={handleLogin} />
+    );
+  }
+
+  const token = session.accessToken;
+  const userId = session.userId;
+
+  switch (page) {
+    case 'request':
+      return (
+        <RequestTripScreen
+          token={token}
+          passengerId={userId}
+          onBack={goHome}
+          onSuccess={backToActiveTrips}
+        />
+      );
+
+    case 'driver':
+      return (
+        <DriverPage
+          token={token}
+          driverId={userId}
+          onBack={goHome}
+        />
+      );
+
+    case 'gps':
+      return (
+        <DriverGPSScreen
+          token={token}
+          onBack={goHome}
+        />
+      );
+
+    case 'active':
+      return (
+        <ActiveTripsScreen
+          token={token}
+          onBack={goHome}
+          onOpenDetails={openTripDetails}
+        />
+      );
+
+    case 'tripDetails':
+      if (!selectedTripId) {
+        return (
+          <ActiveTripsScreen
+            token={token}
+            onBack={goHome}
+            onOpenDetails={openTripDetails}
+          />
+        );
+      }
+
+      return (
+        <TripDetailsViewScreen
+          token={token}
+          tripId={selectedTripId}
+          onBack={backToActiveTrips}
+          onOpenLocation={openTripLocation}
+          onOpenPayment={openPayment}
+        />
+      );
+
+    case 'tripLocation':
+      if (!selectedTripId) {
+        return (
+          <ActiveTripsScreen
+            token={token}
+            onBack={goHome}
+            onOpenDetails={openTripDetails}
+          />
+        );
+      }
+
+      return (
+        <TripLocationScreen
+          token={token}
+          tripId={selectedTripId}
+          onBack={backToDetails}
+        />
+      );
+
+    case 'payment':
+      if (!selectedTripId) {
+        return (
+          <ActiveTripsScreen
+            token={token}
+            onBack={goHome}
+            onOpenDetails={openTripDetails}
+          />
+        );
+      }
+
+      return (
+        <PaymentScreen
+          token={token}
+          tripId={selectedTripId}
+          onBack={backToDetails}
+        />
+      );
+
+    case 'history':
+      return (
+        <TripHistoryScreen
+          token={token}
+          onBack={goHome}
+        />
+      );
+
+    case 'notifications':
+      return (
+        <NotificationsScreen
+          token={token}
+          onBack={goHome}
+        />
+      );
+
+    case 'profile':
+      return (
+        <ProfileScreen
+          profile={profile}
+          onBack={goHome}
+          onLogout={handleLogout}
+        />
+      );
+
+    default:
+      return (
+        <MainMenuScreen
+          role={profile.role}
+          onNavigate={setPage}
+          onLogout={handleLogout}
+        />
+      );
+  }
 }
