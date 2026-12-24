@@ -1,94 +1,96 @@
-
 import React, { useState } from 'react';
-
 import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
+  ScrollView,
   StyleSheet,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 
+import AppButton from '../components/AppButton';
+import { colors } from '../theme/colors';
+import { Session } from '../services/session';
+
 type Props = {
-  onLoginSuccess: (token: string, userId: string) => void;
+  onLogin: (session: Session) => void;
 };
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-export default function LoginScreen({
-  onLoginSuccess,
-}: Props) {
+export default function LoginScreen({ onLogin }: Props) {
+  const [registering, setRegistering] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [registerMode, setRegisterMode] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit() {
+  async function submit() {
     if (!email.trim() || !password) {
-      Alert.alert('Atenção', 'Preenche email e palavra-passe.');
+      Alert.alert('Atenção', 'Preenche o email e a palavra-passe.');
       return;
     }
 
-    if (registerMode && !name.trim()) {
-      Alert.alert('Atenção', 'Introduz o teu nome.');
+    if (registering && !name.trim()) {
+      Alert.alert('Atenção', 'Preenche o teu nome.');
       return;
     }
 
     if (!API_URL) {
-      Alert.alert('Erro', 'URL da API não configurada.');
+      Alert.alert('Erro', 'API não configurada.');
       return;
     }
 
+    setLoading(true);
+
     try {
-      setLoading(true);
+      const endpoint = registering ? 'register' : 'login';
 
       const response = await fetch(
-        `${API_URL}/api/auth/${registerMode ? 'register' : 'login'}`,
+        `${API_URL.replace(/\/$/, '')}/auth/${endpoint}`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(
-            registerMode
-              ? { name: name.trim(), email: email.trim(), password }
-              : { email: email.trim(), password }
-          ),
+          body: JSON.stringify({
+            email: email.trim().toLowerCase(),
+            password,
+            ...(registering ? { name: name.trim() } : {}),
+          }),
         }
       );
 
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Erro de autenticação.');
+        throw new Error(data.error || 'Falha na autenticação.');
       }
 
-      if (registerMode) {
-        Alert.alert(
-          'Conta criada',
-          'Agora podes entrar com os teus dados.'
-        );
-        setRegisterMode(false);
+      if (registering) {
+        setRegistering(false);
+        setPassword('');
+        Alert.alert('Sucesso', 'Conta criada. Podes entrar.');
         return;
       }
 
-      if (!result.session?.access_token || !result.user?.id) {
-        throw new Error('Resposta de autenticação inválida.');
+      const accessToken =
+        data.session?.access_token ?? data.access_token;
+
+      const userId =
+        data.user?.id ?? data.session?.user?.id;
+
+      if (!accessToken || !userId) {
+        throw new Error('Resposta de login inválida.');
       }
 
-      onLoginSuccess(
-        result.session.access_token,
-        result.user.id
-      );
+      onLogin({ accessToken, userId });
     } catch (error) {
       Alert.alert(
         'Erro',
         error instanceof Error
           ? error.message
-          : 'Não foi possível continuar.'
+          : 'Não foi possível entrar.'
       );
     } finally {
       setLoading(false);
@@ -96,15 +98,18 @@ export default function LoginScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.logo}>NÔDJUNTA</Text>
-      <Text style={styles.subtitle}>MOBILIDADE</Text>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.container}
+    >
+      <Text style={styles.brand}>NÔDJUNTA</Text>
+      <Text style={styles.subtitle}>Mobilidade</Text>
 
       <Text style={styles.title}>
-        {registerMode ? 'Criar conta' : 'Bem-vindo'}
+        {registering ? 'Criar conta' : 'Entrar'}
       </Text>
 
-      {registerMode && (
+      {registering && (
         <TextInput
           style={styles.input}
           placeholder="Nome completo"
@@ -116,92 +121,72 @@ export default function LoginScreen({
       <TextInput
         style={styles.input}
         placeholder="Email"
-        keyboardType="email-address"
-        autoCapitalize="none"
         value={email}
         onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
       />
 
       <TextInput
         style={styles.input}
         placeholder="Palavra-passe"
-        secureTextEntry
         value={password}
         onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
       />
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={handleSubmit}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text style={styles.buttonText}>
-            {registerMode ? 'Registar' : 'Entrar'}
-          </Text>
-        )}
-      </TouchableOpacity>
+      <AppButton
+        title={registering ? 'Criar conta' : 'Entrar'}
+        onPress={submit}
+        loading={loading}
+      />
 
-      <TouchableOpacity
-        onPress={() => setRegisterMode(!registerMode)}
-      >
-        <Text style={styles.switchText}>
-          {registerMode
-            ? 'Já tens conta? Entrar'
-            : 'Ainda não tens conta? Criar conta'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+      <AppButton
+        title={
+          registering
+            ? 'Já tenho conta'
+            : 'Criar nova conta'
+        }
+        variant="secondary"
+        disabled={loading}
+        onPress={() => setRegistering(!registering)}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
-    backgroundColor: '#F5F7FA',
-    padding: 25,
+    padding: 24,
+    backgroundColor: colors.background,
   },
-  logo: {
-    fontSize: 32,
+  brand: {
+    fontSize: 38,
     fontWeight: 'bold',
-    color: '#087A45',
+    color: colors.primary,
     textAlign: 'center',
   },
   subtitle: {
+    fontSize: 18,
+    color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 40,
-    color: '#555',
+    marginBottom: 32,
   },
   title: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 25,
+    marginBottom: 16,
   },
   input: {
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#DDD',
-  },
-  button: {
-    backgroundColor: '#087A45',
-    padding: 17,
-    borderRadius: 10,
-    marginTop: 10,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    textAlign: 'center',
-    fontWeight: 'bold',
-  },
-  switchText: {
-    color: '#087A45',
-    textAlign: 'center',
-    marginTop: 25,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 16,
+    marginBottom: 12,
+    backgroundColor: colors.white,
   },
 });
