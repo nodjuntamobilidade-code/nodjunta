@@ -1,176 +1,173 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Alert,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, SafeAreaView } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
-import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
-import RegisterScreen from './src/screens/RegisterScreen';
+import LoadingScreen from './src/screens/LoadingScreen';
+import MainMenuScreen, {
+  MenuPage,
+} from './src/screens/MainMenuScreen';
 
-import { authService } from './src/services/auth.service';
-import type { AuthSession, UserRole } from './src/types/user';
-import { APP_COLORS } from './src/config/app';
+import RequestTripScreen from './src/screens/RequestTripScreen';
+import DriverPage from './src/components/DriverPage';
+import DriverGPSScreen from './src/screens/DriverGPSScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
+import TripHistoryScreen from './src/screens/TripHistoryScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 
-type Screen = 'welcome' | 'login' | 'register';
+import {
+  Session,
+  getSession,
+  saveSession,
+  clearSession,
+} from './src/services/session';
+
+import {
+  getProfile,
+  UserProfile,
+} from './src/services/profile';
+
+import { colors } from './src/theme/colors';
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('welcome');
-  const [role, setRole] = useState<'passenger' | 'driver'>('passenger');
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState<MenuPage>('home');
 
-  function selectRole(selectedRole: 'passenger' | 'driver') {
-    setRole(selectedRole);
-    setScreen('login');
-  }
+  useEffect(() => {
+    async function restore() {
+      try {
+        const saved = await getSession();
 
-  async function handleLogin(
-    email: string,
-    password: string
-  ) {
-    const response = await authService.login(email, password);
-
-    if (!response.success || !response.session) {
-      throw new Error(
-        response.message || 'Não foi possível iniciar sessão.'
-      );
+        if (saved) {
+          const userProfile = await getProfile(saved.accessToken);
+          setProfile(userProfile);
+          setSession(saved);
+        }
+      } catch {
+        await clearSession().catch(() => {});
+      } finally {
+        setLoading(false);
+      }
     }
 
-    const userRole = response.user?.user_metadata?.role;
+    restore();
+  }, []);
 
-    if (userRole !== role) {
-      throw new Error(
-        'Esta conta não corresponde ao tipo de utilizador selecionado.'
-      );
-    }
+  async function handleLogin(next: Session) {
+    setLoading(true);
 
-    setSession(response.session);
+    try {
+      const userProfile = await getProfile(next.accessToken);
+      await saveSession(next);
 
-    Alert.alert(
-      'Bem-vindo!',
-      'Sessão iniciada com sucesso.'
-    );
-  }
-
-  async function handleRegister(data: {
-    name: string;
-    email: string;
-    phone: string;
-    password: string;
-    role: 'passenger' | 'driver';
-    license_number?: string;
-  }) {
-    const response = await authService.register(data);
-
-    if (!response.success) {
-      throw new Error(
-        response.message || 'Não foi possível criar a conta.'
-      );
-    }
-
-    if (response.session) {
-      setSession(response.session);
-
-      Alert.alert(
-        'Conta criada',
-        'A tua conta foi criada com sucesso.'
-      );
-    } else {
-      Alert.alert(
-        'Confirma o teu email',
-        response.message ||
-          'Verifica o teu email para confirmar o registo.'
-      );
-
-      setScreen('login');
+      setProfile(userProfile);
+      setSession(next);
+      setPage('home');
+    } catch {
+      Alert.alert('Erro', 'Não foi possível carregar a conta.');
+    } finally {
+      setLoading(false);
     }
   }
 
-  if (session) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.title}>
-          NÔDJUNTA MOBILIDADE
-        </Text>
+  async function handleLogout() {
+    try {
+      await clearSession();
+    } catch {
+      Alert.alert('Erro', 'Não foi possível limpar a sessão.');
+      return;
+    }
 
-        <Text style={styles.message}>
-          Sessão iniciada com sucesso.
-        </Text>
-
-        <Text style={styles.info}>
-          O próximo passo será construir o painel do passageiro
-          e o painel do motorista.
-        </Text>
-      </View>
-    );
+    setSession(null);
+    setProfile(null);
+    setPage('home');
   }
 
-  if (screen === 'login') {
-    return (
-      <View style={styles.container}>
-        <LoginScreen
-          role={role}
-          onLogin={handleLogin}
-          onBack={() => setScreen('welcome')}
-        />
-
-        <Text
-          style={styles.link}
-          onPress={() => setScreen('register')}
-        >
-          Ainda não tens conta? Criar conta
-        </Text>
-      </View>
-    );
+  function goHome() {
+    setPage('home');
   }
 
-  if (screen === 'register') {
-    return (
-      <RegisterScreen
-        role={role}
-        onRegister={handleRegister}
-        onBack={() => setScreen('login')}
-      />
-    );
+  function renderPage() {
+    if (loading) return <LoadingScreen />;
+
+    if (!session || !profile) {
+      return <LoginScreen onLogin={handleLogin} />;
+    }
+
+    switch (page) {
+      case 'request':
+        return (
+          <RequestTripScreen
+            token={session.accessToken}
+            passengerId={session.userId}
+            onBack={goHome}
+            onSuccess={goHome}
+          />
+        );
+
+      case 'driver':
+        return (
+          <DriverPage
+            token={session.accessToken}
+            driverId={session.userId}
+            onBack={goHome}
+          />
+        );
+
+      case 'gps':
+        return (
+          <DriverGPSScreen
+            token={session.accessToken}
+            onBack={goHome}
+          />
+        );
+
+      case 'history':
+        return (
+          <TripHistoryScreen
+            token={session.accessToken}
+            onBack={goHome}
+          />
+        );
+
+      case 'notifications':
+        return (
+          <NotificationsScreen
+            token={session.accessToken}
+            onBack={goHome}
+          />
+        );
+
+      case 'profile':
+        return (
+          <ProfileScreen
+            token={session.accessToken}
+            onBack={goHome}
+            onLogout={handleLogout}
+          />
+        );
+
+      default:
+        return (
+          <MainMenuScreen
+            role={profile.role}
+            onNavigate={setPage}
+          />
+        );
+    }
   }
 
   return (
-    <WelcomeScreen
-      onPassenger={() => selectRole('passenger')}
-      onDriver={() => selectRole('driver')}
-    />
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor: colors.background,
+      }}
+    >
+      <StatusBar style="dark" />
+      {renderPage()}
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: APP_COLORS.background,
-  },
-  title: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: APP_COLORS.primary,
-    textAlign: 'center',
-    marginTop: 100,
-  },
-  message: {
-    fontSize: 18,
-    textAlign: 'center',
-    marginTop: 25,
-  },
-  info: {
-    fontSize: 15,
-    color: APP_COLORS.gray,
-    textAlign: 'center',
-    margin: 25,
-  },
-  link: {
-    color: APP_COLORS.primary,
-    textAlign: 'center',
-    fontWeight: '700',
-    padding: 18,
-  },
-});
