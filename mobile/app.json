@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "NÔDJUNTA MOBILIDADE",
+    "slug": "nodjunta-mobilidade",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.nodjunta.mobilidade"
+    }
+  }
+}
