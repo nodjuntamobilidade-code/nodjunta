@@ -16,38 +16,59 @@ export type MenuPage =
   | 'gps'
   | 'history'
   | 'notifications'
-  | 'profile';
+  | 'profile'
+  | 'active'
+  | 'tripLocation';
 
 type Props = {
-  role: 'passenger' | 'driver' | 'admin';
+  role: string;
   onNavigate: (page: MenuPage) => void;
+  onLogout: () => void;
 };
 
 export default function MainMenuScreen({
   role,
   onNavigate,
+  onLogout,
 }: Props) {
+  const isDriver = role === 'driver';
+  const isAdmin = role === 'admin';
+  const isPassenger = role === 'passenger';
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.brand}>NÔDJUNTA</Text>
-      <Text style={styles.subtitle}>Mobilidade</Text>
+      <View style={styles.header}>
+        <Text style={styles.brand}>NÔDJUNTA</Text>
+        <Text style={styles.subtitle}>
+          MOBILIDADE
+        </Text>
+      </View>
 
-      <Text style={styles.heading}>Menu principal</Text>
+      <Text style={styles.sectionTitle}>
+        Menu principal
+      </Text>
 
-      {role === 'passenger' && (
+      {isPassenger && (
         <AppButton
           title="Pedir viagem"
           onPress={() => onNavigate('request')}
         />
       )}
 
-      {role === 'driver' && (
+      {(isPassenger || isDriver || isAdmin) && (
+        <AppButton
+          title="Viagens ativas"
+          onPress={() => onNavigate('active')}
+        />
+      )}
+
+      {isDriver && (
         <>
           <AppButton
-            title="Pedidos de viagem"
+            title="Área do motorista"
             onPress={() => onNavigate('driver')}
           />
 
@@ -60,21 +81,26 @@ export default function MainMenuScreen({
 
       <AppButton
         title="Histórico de viagens"
-        variant="secondary"
         onPress={() => onNavigate('history')}
       />
 
       <AppButton
         title="Notificações"
-        variant="secondary"
         onPress={() => onNavigate('notifications')}
       />
 
       <AppButton
         title="Meu perfil"
-        variant="secondary"
         onPress={() => onNavigate('profile')}
       />
+
+      <View style={styles.logout}>
+        <AppButton
+          title="Terminar sessão"
+          onPress={onLogout}
+          variant="secondary"
+        />
+      </View>
     </ScrollView>
   );
 }
@@ -86,22 +112,29 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 24,
-    paddingTop: 48,
+    paddingTop: 60,
+    gap: 14,
+  },
+  header: {
+    marginBottom: 24,
   },
   brand: {
-    fontSize: 34,
+    fontSize: 32,
     fontWeight: 'bold',
     color: colors.primary,
   },
   subtitle: {
-    fontSize: 19,
-    color: colors.textSecondary,
-    marginBottom: 32,
-  },
-  heading: {
-    fontSize: 23,
-    fontWeight: 'bold',
+    fontSize: 16,
+    letterSpacing: 4,
     color: colors.text,
-    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: colors.text,
+    marginBottom: 10,
+  },
+  logout: {
+    marginTop: 20,
   },
 });
