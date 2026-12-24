@@ -1,4 +1,3 @@
-
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -11,9 +10,9 @@ import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trips.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
-import notificationRoutes from './routes/notification.routes';
+import notificationRoutes from './routes/notifications';
 import locationRoutes from './routes/locations';
-import pushRoutes from './routes/push.routes';
+import pushRoutes from './routes/push';
 
 import adminRoutes from './routes/admin.routes';
 import adminStatsRoutes from './routes/admin-stats.routes';
