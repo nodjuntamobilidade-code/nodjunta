@@ -1,20 +1,12 @@
-
 import { Router } from 'express';
-import { getSupabaseClient } from '../config/supabase';
-import { authenticate } from '../middleware/auth';
+import { authenticate } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 router.post('/update', authenticate, async (req, res) => {
   try {
-    const driverId = (req as any).user.id;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Token não encontrado.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const driverId = res.locals.user.id;
+    const supabase = res.locals.supabase;
     const { latitude, longitude } = req.body;
 
     if (
@@ -64,14 +56,8 @@ router.post('/update', authenticate, async (req, res) => {
 
 router.get('/trip/:tripId', authenticate, async (req, res) => {
   try {
-    const userId = (req as any).user.id;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Token não encontrado.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const userId = res.locals.user.id;
+    const supabase = res.locals.supabase;
 
     const { data: trip, error: tripError } = await supabase
       .from('trips')
