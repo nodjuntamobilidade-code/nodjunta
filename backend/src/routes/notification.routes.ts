@@ -36,16 +36,19 @@ router.get(
         });
       }
 
-      const unreadCount = data.filter(
-        (notification: { is_read: boolean }) => !notification.is_read
+      const notifications = data ?? [];
+
+      const unreadCount = notifications.filter(
+        (notification: { is_read: boolean }) =>
+          notification.is_read === false
       ).length;
 
       return res.status(200).json({
         success: true,
         message: 'Notificações consultadas com sucesso.',
-        total: data.length,
+        total: notifications.length,
         unread_count: unreadCount,
-        notifications: data
+        notifications
       });
 
     } catch (error) {
@@ -137,7 +140,7 @@ router.patch(
       return res.status(200).json({
         success: true,
         message: 'Notificações marcadas como lidas.',
-        updated_count: data.length
+        updated_count: (data ?? []).length
       });
 
     } catch (error) {
