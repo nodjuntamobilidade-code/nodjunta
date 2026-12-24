@@ -1,13 +1,22 @@
 
 import { Router } from 'express';
-import { supabase } from '../config/supabase';
+import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
+function getClient(req: any) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return null;
+  return getSupabaseClient(token);
+}
+
 // Solicitar viagem
 router.post('/', authenticate, async (req, res) => {
   try {
+    const supabase = getClient(req);
+    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
+
     const { origin, destination } = req.body;
     const passengerId = (req as any).user.id;
 
@@ -29,73 +38,64 @@ router.post('/', authenticate, async (req, res) => {
       .select()
       .single();
 
-    if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
-    }
+    if (error) return res.status(400).json({ error: error.message });
 
     return res.status(201).json({ trip: data });
   } catch {
-    return res.status(500).json({
-      error: 'Erro ao solicitar viagem.',
-    });
+    return res.status(500).json({ error: 'Erro ao solicitar viagem.' });
   }
 });
 
-// Consultar viagens
+// Consultar viagens do utilizador
 router.get('/', authenticate, async (req, res) => {
   try {
-    const user = (req as any).user;
+    const supabase = getClient(req);
+    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
+
+    const userId = (req as any).user.id;
 
     const { data, error } = await supabase
       .from('trips')
       .select('*')
+      .or(`passenger_id.eq.${userId},driver_id.eq.${userId}`)
       .order('created_at', { ascending: false });
 
-    if (error) {
-      return res.status(500).json({
-        error: error.message,
-      });
-    }
+    if (error) return res.status(500).json({ error: error.message });
 
-    const trips = data.filter(
-      (trip) =>
-        trip.passenger_id === user.id ||
-        trip.driver_id === user.id ||
-        trip.status === 'pending'
-    );
-
-    return res.json({ trips });
+    return res.json({ trips: data ?? [] });
   } catch {
-    return res.status(500).json({
-      error: 'Erro ao consultar viagens.',
-    });
+    return res.status(500).json({ error: 'Erro ao consultar viagens.' });
   }
 });
 
 // Aceitar viagem
 router.patch('/:id/accept', authenticate, async (req, res) => {
   try {
+    const supabase = getClient(req);
+    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
+
     const driverId = (req as any).user.id;
+
+    const { data: driver, error: driverError } = await supabase
+      .from('drivers')
+      .select('id, is_verified')
+      .eq('id', driverId)
+      .maybeSingle();
+
+    if (driverError || !driver || !driver.is_verified) {
+      return res.status(403).json({ error: 'Motorista não autorizado.' });
+    }
 
     const { data, error } = await supabase
       .from('trips')
-      .update({
-        driver_id: driverId,
-        status: 'accepted',
-      })
+      .update({ driver_id: driverId, status: 'accepted' })
       .eq('id', req.params.id)
       .eq('status', 'pending')
       .is('driver_id', null)
       .select()
       .maybeSingle();
 
-    if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
-    }
+    if (error) return res.status(400).json({ error: error.message });
 
     if (!data) {
       return res.status(409).json({
@@ -103,20 +103,18 @@ router.patch('/:id/accept', authenticate, async (req, res) => {
       });
     }
 
-    return res.json({
-      message: 'Viagem aceite.',
-      trip: data,
-    });
+    return res.json({ message: 'Viagem aceite.', trip: data });
   } catch {
-    return res.status(500).json({
-      error: 'Erro ao aceitar viagem.',
-    });
+    return res.status(500).json({ error: 'Erro ao aceitar viagem.' });
   }
 });
 
 // Atualizar estado da viagem
 router.patch('/:id/status', authenticate, async (req, res) => {
   try {
+    const supabase = getClient(req);
+    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
+
     const userId = (req as any).user.id;
     const { status } = req.body;
 
@@ -128,9 +126,7 @@ router.patch('/:id/status', authenticate, async (req, res) => {
     ];
 
     if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({
-        error: 'Estado inválido.',
-      });
+      return res.status(400).json({ error: 'Estado inválido.' });
     }
 
     const { data, error } = await supabase
@@ -141,11 +137,7 @@ router.patch('/:id/status', authenticate, async (req, res) => {
       .select()
       .maybeSingle();
 
-    if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
-    }
+    if (error) return res.status(400).json({ error: error.message });
 
     if (!data) {
       return res.status(404).json({
@@ -153,14 +145,9 @@ router.patch('/:id/status', authenticate, async (req, res) => {
       });
     }
 
-    return res.json({
-      message: 'Estado atualizado.',
-      trip: data,
-    });
+    return res.json({ message: 'Estado atualizado.', trip: data });
   } catch {
-    return res.status(500).json({
-      error: 'Erro ao atualizar viagem.',
-    });
+    return res.status(500).json({ error: 'Erro ao atualizar viagem.' });
   }
 });
 
