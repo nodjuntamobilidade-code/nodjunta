@@ -1,20 +1,12 @@
-
 import { Router } from 'express';
-import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
 router.get('/', authenticate, async (req, res) => {
   try {
-    const user = (req as any).user;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Token não encontrado.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const user = res.locals.user;
+    const supabase = res.locals.supabase;
 
     const { data, error } = await supabase
       .from('notifications')
@@ -37,14 +29,8 @@ router.get('/', authenticate, async (req, res) => {
 
 router.patch('/:id/read', authenticate, async (req, res) => {
   try {
-    const user = (req as any).user;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Token não encontrado.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const user = res.locals.user;
+    const supabase = res.locals.supabase;
 
     const { data, error } = await supabase
       .from('notifications')
