@@ -1,24 +1,15 @@
-
 import { Router } from 'express';
-import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
-function getClient(req: any) {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  if (!token) return null;
-  return getSupabaseClient(token);
-}
-
 // Solicitar viagem
 router.post('/', authenticate, async (req, res) => {
   try {
-    const supabase = getClient(req);
-    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
+    const supabase = res.locals.supabase;
+    const passengerId = res.locals.user.id;
 
     const { origin, destination } = req.body;
-    const passengerId = (req as any).user.id;
 
     if (!origin || !destination) {
       return res.status(400).json({
@@ -49,10 +40,8 @@ router.post('/', authenticate, async (req, res) => {
 // Consultar viagens do utilizador
 router.get('/', authenticate, async (req, res) => {
   try {
-    const supabase = getClient(req);
-    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
-
-    const userId = (req as any).user.id;
+    const supabase = res.locals.supabase;
+    const userId = res.locals.user.id;
 
     const { data, error } = await supabase
       .from('trips')
@@ -71,10 +60,8 @@ router.get('/', authenticate, async (req, res) => {
 // Aceitar viagem
 router.patch('/:id/accept', authenticate, async (req, res) => {
   try {
-    const supabase = getClient(req);
-    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
-
-    const driverId = (req as any).user.id;
+    const supabase = res.locals.supabase;
+    const driverId = res.locals.user.id;
 
     const { data: driver, error: driverError } = await supabase
       .from('drivers')
@@ -112,10 +99,8 @@ router.patch('/:id/accept', authenticate, async (req, res) => {
 // Atualizar estado da viagem
 router.patch('/:id/status', authenticate, async (req, res) => {
   try {
-    const supabase = getClient(req);
-    if (!supabase) return res.status(401).json({ error: 'Sessão inválida.' });
-
-    const userId = (req as any).user.id;
+    const supabase = res.locals.supabase;
+    const userId = res.locals.user.id;
     const { status } = req.body;
 
     const allowedStatuses = [
