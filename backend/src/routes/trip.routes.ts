@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authMiddleware } from '../middlewares/auth.middleware';
@@ -387,6 +386,73 @@ router.patch(
       return res.status(500).json({
         success: false,
         message: 'Erro interno ao concluir a viagem.'
+      });
+    }
+  }
+);
+
+// CANCELAR UMA VIAGEM
+router.patch(
+  '/:id/cancel',
+  authMiddleware,
+  roleMiddleware('passenger', 'driver'),
+  async (req, res) => {
+    try {
+      const user = res.locals.user;
+      const role = res.locals.userRole;
+      const supabase = res.locals.supabase;
+
+      let query = supabase
+        .from('trips')
+        .update({ status: 'cancelled' })
+        .eq('id', req.params.id);
+
+      if (role === 'passenger') {
+        query = query
+          .eq('passenger_id', user.id)
+          .in('status', ['requested', 'accepted']);
+      } else {
+        if (!(await isApprovedDriver(supabase, user.id))) {
+          return res.status(403).json({
+            success: false,
+            message: 'Motorista não aprovado.'
+          });
+        }
+
+        query = query
+          .eq('driver_id', user.id)
+          .eq('status', 'accepted');
+      }
+
+      const { data, error } = await query
+        .select('*')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erro ao cancelar viagem:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível cancelar a viagem.'
+        });
+      }
+
+      if (!data) {
+        return res.status(409).json({
+          success: false,
+          message: 'Viagem indisponível para cancelamento.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Viagem cancelada com sucesso.',
+        trip: data
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao cancelar a viagem.'
       });
     }
   }
