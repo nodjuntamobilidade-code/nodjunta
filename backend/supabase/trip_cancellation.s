@@ -1,6 +1,68 @@
 
--- 4. Atualizar a validação das transições
+-- ==========================================
+-- NÔDJUNTA MOBILIDADE
+-- SEGURANÇA DO CANCELAMENTO DE VIAGENS
+-- ==========================================
 
+-- 1. Permitir ao passageiro cancelar a própria viagem
+drop policy if exists
+"Passengers can cancel their own trips"
+on public.trips;
+
+create policy "Passengers can cancel their own trips"
+on public.trips
+for update
+to authenticated
+using (
+    passenger_id = (select auth.uid())
+    and status in ('requested', 'accepted')
+)
+with check (
+    passenger_id = (select auth.uid())
+    and status = 'cancelled'
+    and driver_id is not distinct from (
+        select driver_id
+        from public.trips
+        where id = trips.id
+    )
+);
+
+-- 2. Permitir ao motorista cancelar uma viagem aceite
+drop policy if exists
+"Drivers can cancel accepted trips"
+on public.trips;
+
+create policy "Drivers can cancel accepted trips"
+on public.trips
+for update
+to authenticated
+using (
+    driver_id = (select auth.uid())
+    and status = 'accepted'
+    and exists (
+        select 1
+        from public.driver_profiles d
+        where d.id = (select auth.uid())
+        and d.verification_status = 'approved'
+    )
+)
+with check (
+    driver_id = (select auth.uid())
+    and status = 'cancelled'
+    and exists (
+        select 1
+        from public.driver_profiles d
+        where d.id = (select auth.uid())
+        and d.verification_status = 'approved'
+    )
+);
+
+-- 3. Autorizar atualização do estado da viagem
+grant update (status)
+on public.trips
+to authenticated;
+
+-- 4. Atualizar a validação das transições
 create or replace function public.validate_driver_trip_update()
 returns trigger
 language plpgsql
@@ -68,5 +130,5 @@ end;
 $$;
 
 -- ==========================================
--- FIM DA VALIDAÇÃO
+-- FIM
 -- ==========================================
