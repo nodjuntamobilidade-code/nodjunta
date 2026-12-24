@@ -31,6 +31,28 @@ router.get('/my-payments', async (req: Request, res: Response) => {
 
     const supabase = getSupabaseClient(token);
 
+    // Consultar apenas pagamentos de viagens do próprio utilizador
+    const { data: trips, error: tripsError } = await supabase
+      .from('trips')
+      .select('id')
+      .or(
+        `passenger_id.eq.${authData.user.id},driver_id.eq.${authData.user.id}`
+      );
+
+    if (tripsError) {
+      throw tripsError;
+    }
+
+    const tripIds = (trips ?? []).map((trip) => trip.id);
+
+    if (tripIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        message: 'Ainda não existem pagamentos.',
+        payments: []
+      });
+    }
+
     const { data, error } = await supabase
       .from('payments')
       .select(`
@@ -42,6 +64,7 @@ router.get('/my-payments', async (req: Request, res: Response) => {
         status,
         created_at
       `)
+      .in('trip_id', tripIds)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -82,7 +105,7 @@ router.get('/trip/:tripId', async (req: Request, res: Response) => {
     const { data: authData, error: authError } =
       await publicClient.auth.getUser(token);
 
-    if (errorOrInvalid(authError, authData.user)) {
+    if (authError || !authData.user) {
       return res.status(401).json({
         success: false,
         message: 'Sessão inválida ou expirada.'
@@ -91,9 +114,38 @@ router.get('/trip/:tripId', async (req: Request, res: Response) => {
 
     const supabase = getSupabaseClient(token);
 
+    // Confirmar que o utilizador participa nesta viagem
+    const { data: trip, error: tripError } = await supabase
+      .from('trips')
+      .select('id')
+      .eq('id', req.params.tripId)
+      .or(
+        `passenger_id.eq.${authData.user.id},driver_id.eq.${authData.user.id}`
+      )
+      .maybeSingle();
+
+    if (tripError) {
+      throw tripError;
+    }
+
+    if (!trip) {
+      return res.status(403).json({
+        success: false,
+        message: 'Não tens autorização para consultar este pagamento.'
+      });
+    }
+
     const { data, error } = await supabase
       .from('payments')
-      .select('*')
+      .select(`
+        id,
+        trip_id,
+        amount,
+        currency,
+        payment_method,
+        status,
+        created_at
+      `)
       .eq('trip_id', req.params.tripId)
       .maybeSingle();
 
@@ -123,12 +175,5 @@ router.get('/trip/:tripId', async (req: Request, res: Response) => {
     });
   }
 });
-
-function errorOrInvalid(
-  error: unknown,
-  user: { id: string } | null
-): boolean {
-  return Boolean(error || !user);
-}
 
 export default router;
