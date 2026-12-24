@@ -14,6 +14,7 @@ import {
 
 import ScreenHeader from '../components/ScreenHeader';
 import AppButton from '../components/AppButton';
+import TripStatusBadge from '../components/TripStatusBadge';
 
 import {
   getTrackingTrips,
@@ -27,14 +28,7 @@ type Props = {
   tripId: string;
   onBack: () => void;
   onOpenLocation: (tripId: string) => void;
-};
-
-const statusLabels: Record<string, string> = {
-  pending: 'Pendente',
-  accepted: 'Aceite',
-  in_progress: 'Em andamento',
-  completed: 'Concluída',
-  cancelled: 'Cancelada',
+  onOpenPayment: (tripId: string) => void;
 };
 
 export default function TripDetailsViewScreen({
@@ -42,6 +36,7 @@ export default function TripDetailsViewScreen({
   tripId,
   onBack,
   onOpenLocation,
+  onOpenPayment,
 }: Props) {
   const [trip, setTrip] =
     useState<TripTracking | null>(null);
@@ -60,14 +55,13 @@ export default function TripDetailsViewScreen({
         item => item.id === tripId
       );
 
-      if (!found) {
-        setTrip(null);
-        setError('Viagem não encontrada.');
-        return;
-      }
+      setTrip(found ?? null);
 
-      setTrip(found);
+      if (!found) {
+        setError('Viagem não encontrada.');
+      }
     } catch {
+      setTrip(null);
       setError(
         'Não foi possível carregar a viagem.'
       );
@@ -79,6 +73,10 @@ export default function TripDetailsViewScreen({
   useEffect(() => {
     loadTrip();
   }, [loadTrip]);
+
+  const canTrack =
+    trip?.status === 'accepted' ||
+    trip?.status === 'in_progress';
 
   return (
     <View style={styles.container}>
@@ -98,7 +96,7 @@ export default function TripDetailsViewScreen({
         >
           {error ? (
             <>
-              <Text style={styles.text}>
+              <Text style={styles.value}>
                 {error}
               </Text>
 
@@ -110,13 +108,9 @@ export default function TripDetailsViewScreen({
           ) : trip ? (
             <>
               <View style={styles.card}>
-                <Text style={styles.label}>
-                  Estado
-                </Text>
-                <Text style={styles.value}>
-                  {statusLabels[trip.status] ??
-                    trip.status}
-                </Text>
+                <TripStatusBadge
+                  status={trip.status}
+                />
 
                 <Text style={styles.label}>
                   Origem
@@ -151,8 +145,7 @@ export default function TripDetailsViewScreen({
                 </Text>
               </View>
 
-              {(trip.status === 'accepted' ||
-                trip.status === 'in_progress') && (
+              {canTrack && (
                 <AppButton
                   title="Ver localização"
                   onPress={() =>
@@ -160,6 +153,13 @@ export default function TripDetailsViewScreen({
                   }
                 />
               )}
+
+              <AppButton
+                title="Consultar pagamento"
+                onPress={() =>
+                  onOpenPayment(trip.id)
+                }
+              />
 
               <AppButton
                 title="Atualizar detalhes"
@@ -197,10 +197,6 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 18,
     fontWeight: '600',
-    color: colors.text,
-  },
-  text: {
-    fontSize: 16,
     color: colors.text,
   },
 });
