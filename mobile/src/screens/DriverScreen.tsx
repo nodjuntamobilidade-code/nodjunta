@@ -8,10 +8,15 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Alert,
   RefreshControl,
 } from 'react-native';
 
 import { Trip } from '../services/trips';
+import {
+  acceptTrip,
+  updateTripStatus,
+} from '../services/driverTrips';
 
 type Props = {
   token: string;
@@ -26,12 +31,10 @@ export default function DriverScreen({
 }: Props) {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
 
   const loadTrips = useCallback(async () => {
     try {
-      setError('');
-
       if (!API_URL) {
         throw new Error('URL da API não configurada.');
       }
@@ -50,40 +53,84 @@ export default function DriverScreen({
 
       setTrips(
         (result.trips || []).filter(
-          (trip: Trip) => trip.status === 'pending'
+          (trip: Trip) =>
+            trip.status === 'pending' ||
+            (
+              trip.driver_id === driverId &&
+              trip.status !== 'completed' &&
+              trip.status !== 'cancelled'
+            )
         )
       );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Erro inesperado.'
+    } catch (error) {
+      Alert.alert(
+        'Erro',
+        error instanceof Error ? error.message : 'Erro inesperado.'
       );
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, driverId]);
 
   useEffect(() => {
     loadTrips();
   }, [loadTrips]);
 
+  async function handleAccept(tripId: string) {
+    try {
+      setBusyId(tripId);
+
+      await acceptTrip(token, tripId);
+
+      Alert.alert('Sucesso', 'Viagem aceite!');
+      await loadTrips();
+    } catch (error) {
+      Alert.alert(
+        'Não foi possível aceitar',
+        error instanceof Error ? error.message : 'Erro inesperado.'
+      );
+      await loadTrips();
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function handleStatus(
+    tripId: string,
+    status: 'in_progress' | 'completed'
+  ) {
+    try {
+      setBusyId(tripId);
+
+      await updateTripStatus(token, tripId, status);
+
+      Alert.alert(
+        'Sucesso',
+        status === 'in_progress'
+          ? 'Viagem iniciada.'
+          : 'Viagem concluída.'
+      );
+
+      await loadTrips();
+    } catch (error) {
+      Alert.alert(
+        'Erro',
+        error instanceof Error ? error.message : 'Erro inesperado.'
+      );
+    } finally {
+      setBusyId('');
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>NÔDJUNTA MOTORISTA</Text>
-      <Text style={styles.subtitle}>
-        Painel do motorista
-      </Text>
+      <Text style={styles.subtitle}>Painel do motorista</Text>
 
-      <Text style={styles.heading}>
-        Viagens disponíveis
-      </Text>
+      <Text style={styles.heading}>Viagens disponíveis</Text>
 
       {loading ? (
         <ActivityIndicator size="large" color="#087A45" />
-      ) : error ? (
-        <TouchableOpacity onPress={loadTrips}>
-          <Text style={styles.error}>{error}</Text>
-          <Text>Tocar para tentar novamente.</Text>
-        </TouchableOpacity>
       ) : (
         <FlatList
           data={trips}
@@ -107,9 +154,39 @@ export default function DriverScreen({
 
               <Text>Preço: {item.price}</Text>
               <Text>Estado: {item.status}</Text>
-              <Text style={styles.id}>
-                Viagem: {item.id}
-              </Text>
+
+              {busyId === item.id ? (
+                <ActivityIndicator color="#087A45" />
+              ) : item.status === 'pending' ? (
+                <TouchableOpacity
+                  style={styles.button}
+                  onPress={() => handleAccept(item.id)}
+                >
+                  <Text style={styles.buttonText}>
+                    Aceitar viagem
+                  </Text>
+                </TouchableOpacity>
+              ) : item.driver_id === driverId &&
+                item.status === 'accepted' ? (
+                <TouchableOpacity
+                  style={styles.button}
+                  onPress={() => handleStatus(item.id, 'in_progress')}
+                >
+                  <Text style={styles.buttonText}>
+                    Iniciar viagem
+                  </Text>
+                </TouchableOpacity>
+              ) : item.driver_id === driverId &&
+                item.status === 'in_progress' ? (
+                <TouchableOpacity
+                  style={styles.button}
+                  onPress={() => handleStatus(item.id, 'completed')}
+                >
+                  <Text style={styles.buttonText}>
+                    Concluir viagem
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           )}
         />
@@ -150,18 +227,20 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 10,
   },
-  id: {
-    color: '#777',
-    fontSize: 11,
-    marginTop: 8,
+  button: {
+    backgroundColor: '#087A45',
+    padding: 14,
+    borderRadius: 9,
+    marginTop: 15,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
   empty: {
     color: '#777',
     textAlign: 'center',
     marginTop: 25,
-  },
-  error: {
-    color: 'red',
-    marginBottom: 10,
   },
 });
