@@ -1,4 +1,5 @@
-import { supabase } from '../config/supabase';
+
+import { getSupabaseClient } from '../config/supabase';
 
 type NotificationInput = {
   userId: string;
@@ -13,6 +14,10 @@ export async function createNotification({
   title,
   body,
 }: NotificationInput) {
+  // Este serviço deve ser chamado apenas pelo backend,
+  // depois de validar a autorização para notificar o utilizador.
+  const supabase = getSupabaseClient();
+
   const { data: notification, error } = await supabase
     .from('notifications')
     .insert({
@@ -38,7 +43,9 @@ export async function createNotification({
     return notification;
   }
 
-  if (!tokens?.length) return notification;
+  if (!tokens?.length) {
+    return notification;
+  }
 
   const messages = tokens.map(({ token }) => ({
     to: token,
@@ -61,8 +68,7 @@ export async function createNotification({
           'Content-Type': 'application/json',
           ...(process.env.EXPO_ACCESS_TOKEN
             ? {
-                Authorization:
-                  `Bearer ${process.env.EXPO_ACCESS_TOKEN}`,
+                Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}`,
               }
             : {}),
         },
@@ -73,7 +79,12 @@ export async function createNotification({
     if (!response.ok) {
       console.error('Falha no envio push:', response.status);
     } else {
-      const result = await response.json();
+      const result = await response.json() as {
+        data?: Array<{
+          status?: string;
+          message?: string;
+        }>;
+      };
 
       if (Array.isArray(result.data)) {
         for (const ticket of result.data) {
