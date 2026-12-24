@@ -1,27 +1,29 @@
 
 import { Router } from 'express';
-import { supabase } from '../config/supabase';
+import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
-// Motorista envia a sua localização
 router.post('/update', authenticate, async (req, res) => {
   try {
     const driverId = (req as any).user.id;
+    const accessToken = req.headers.authorization?.replace('Bearer ', '');
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Token não encontrado.' });
+    }
+
+    const supabase = getSupabaseClient(accessToken);
     const { latitude, longitude } = req.body;
 
     if (
       typeof latitude !== 'number' ||
       typeof longitude !== 'number' ||
-      latitude < -90 ||
-      latitude > 90 ||
-      longitude < -180 ||
-      longitude > 180
+      latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180
     ) {
-      return res.status(400).json({
-        error: 'Coordenadas inválidas.',
-      });
+      return res.status(400).json({ error: 'Coordenadas inválidas.' });
     }
 
     const { data: driver, error: driverError } = await supabase
@@ -31,9 +33,7 @@ router.post('/update', authenticate, async (req, res) => {
       .maybeSingle();
 
     if (driverError || !driver || !driver.is_verified) {
-      return res.status(403).json({
-        error: 'Motorista não autorizado.',
-      });
+      return res.status(403).json({ error: 'Motorista não autorizado.' });
     }
 
     const { data, error } = await supabase
@@ -43,14 +43,12 @@ router.post('/update', authenticate, async (req, res) => {
         latitude,
         longitude,
         updated_at: new Date().toISOString(),
-      })
+      }, { onConflict: 'driver_id' })
       .select()
       .single();
 
     if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
+      return res.status(400).json({ error: error.message });
     }
 
     return res.json({
@@ -64,10 +62,16 @@ router.post('/update', authenticate, async (req, res) => {
   }
 });
 
-// Passageiro ou motorista consulta localização da viagem
 router.get('/trip/:tripId', authenticate, async (req, res) => {
   try {
     const userId = (req as any).user.id;
+    const accessToken = req.headers.authorization?.replace('Bearer ', '');
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Token não encontrado.' });
+    }
+
+    const supabase = getSupabaseClient(accessToken);
 
     const { data: trip, error: tripError } = await supabase
       .from('trips')
@@ -76,15 +80,10 @@ router.get('/trip/:tripId', authenticate, async (req, res) => {
       .maybeSingle();
 
     if (tripError || !trip) {
-      return res.status(404).json({
-        error: 'Viagem não encontrada.',
-      });
+      return res.status(404).json({ error: 'Viagem não encontrada.' });
     }
 
-    if (
-      trip.passenger_id !== userId &&
-      trip.driver_id !== userId
-    ) {
+    if (trip.passenger_id !== userId && trip.driver_id !== userId) {
       return res.status(403).json({
         error: 'Não tens autorização para consultar esta viagem.',
       });
@@ -103,9 +102,7 @@ router.get('/trip/:tripId', authenticate, async (req, res) => {
       .maybeSingle();
 
     if (error) {
-      return res.status(500).json({
-        error: error.message,
-      });
+      return res.status(500).json({ error: error.message });
     }
 
     return res.json({ location: data });
