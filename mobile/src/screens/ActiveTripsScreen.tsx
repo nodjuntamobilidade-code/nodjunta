@@ -1,53 +1,74 @@
-import React, { useEffect, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+
 import {
   View,
   Text,
-  FlatList,
-  StyleSheet,
+  ScrollView,
   ActivityIndicator,
+  RefreshControl,
+  StyleSheet,
 } from 'react-native';
 
 import ScreenHeader from '../components/ScreenHeader';
 import TripCard from '../components/TripCard';
 import AppButton from '../components/AppButton';
-import { colors } from '../theme/colors';
 
 import {
   getActiveTrips,
   TripTracking,
 } from '../services/tripTracking';
 
+import { colors } from '../theme/colors';
+
 type Props = {
   token: string;
   onBack: () => void;
-  onOpenLocation: (tripId: string) => void;
+  onOpenDetails: (tripId: string) => void;
 };
 
 export default function ActiveTripsScreen({
   token,
   onBack,
-  onOpenLocation,
+  onOpenDetails,
 }: Props) {
-  const [trips, setTrips] = useState<TripTracking[]>([]);
+  const [trips, setTrips] =
+    useState<TripTracking[]>([]);
+
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] =
+    useState(false);
+
   const [error, setError] = useState('');
 
-  async function loadTrips() {
-    setLoading(true);
-    setError('');
-
+  const loadTrips = useCallback(async () => {
     try {
-      setTrips(await getActiveTrips(token));
+      setError('');
+
+      const data = await getActiveTrips(token);
+
+      setTrips(data);
     } catch {
-      setError('Não foi possível carregar as viagens.');
+      setError(
+        'Não foi possível carregar as viagens.'
+      );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }
+  }, [token]);
 
   useEffect(() => {
     loadTrips();
-  }, [token]);
+  }, [loadTrips]);
+
+  function handleRefresh() {
+    setRefreshing(true);
+    loadTrips();
+  }
 
   return (
     <View style={styles.container}>
@@ -60,48 +81,55 @@ export default function ActiveTripsScreen({
         <ActivityIndicator
           size="large"
           color={colors.primary}
-          style={styles.loader}
         />
       ) : (
-        <FlatList
-          data={trips}
-          keyExtractor={item => item.id}
+        <ScrollView
           contentContainerStyle={styles.content}
-          ListEmptyComponent={
-            <Text>
-              {error || 'Não existem viagens ativas.'}
-            </Text>
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+            />
           }
-          renderItem={({ item }) => (
-            <View>
-              <TripCard
-                origin={item.origin}
-                destination={item.destination}
-                status={item.status}
-                price={item.price}
-                createdAt={item.created_at}
+        >
+          {error ? (
+            <>
+              <Text style={styles.error}>
+                {error}
+              </Text>
+
+              <AppButton
+                title="Tentar novamente"
+                onPress={handleRefresh}
               />
-
-              {item.driver_id &&
-                ['accepted', 'in_progress'].includes(item.status) && (
-                  <AppButton
-                    title="Ver localização"
-                    variant="secondary"
-                    onPress={() => onOpenLocation(item.id)}
-                  />
-                )}
-            </View>
+            </>
+          ) : trips.length === 0 ? (
+            <Text style={styles.empty}>
+              Não existem viagens ativas.
+            </Text>
+          ) : (
+            trips.map(trip => (
+              <TripCard
+                key={trip.id}
+                origin={trip.origin}
+                destination={trip.destination}
+                status={trip.status}
+                price={trip.price}
+                createdAt={trip.created_at}
+                onPress={() =>
+                  onOpenDetails(trip.id)
+                }
+              />
+            ))
           )}
-        />
-      )}
 
-      <View style={styles.footer}>
-        <AppButton
-          title="Atualizar viagens"
-          onPress={loadTrips}
-          loading={loading}
-        />
-      </View>
+          <AppButton
+            title="Atualizar viagens"
+            onPress={handleRefresh}
+            variant="secondary"
+          />
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -113,12 +141,17 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+    gap: 16,
   },
-  loader: {
-    marginTop: 30,
+  empty: {
+    fontSize: 16,
+    textAlign: 'center',
+    color: colors.text,
+    paddingVertical: 24,
   },
-  footer: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
+  error: {
+    fontSize: 15,
+    color: '#B91C1C',
+    textAlign: 'center',
   },
 });
