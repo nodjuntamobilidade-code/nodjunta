@@ -1,49 +1,94 @@
+
 import React, { useState } from 'react';
+
 import {
   View,
   Text,
   TextInput,
-  Pressable,
+  TouchableOpacity,
   StyleSheet,
   Alert,
   ActivityIndicator,
 } from 'react-native';
 
-import { APP_COLORS } from '../config/app';
-
 type Props = {
-  role: 'passenger' | 'driver';
-  onLogin: (email: string, password: string) => Promise<void>;
-  onBack: () => void;
+  onLoginSuccess: (token: string, userId: string) => void;
 };
 
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
 export default function LoginScreen({
-  role,
-  onLogin,
-  onBack,
+  onLoginSuccess,
 }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [registerMode, setRegisterMode] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin() {
+  async function handleSubmit() {
     if (!email.trim() || !password) {
-      Alert.alert(
-        'Atenção',
-        'Preenche o email e a palavra-passe.'
-      );
+      Alert.alert('Atenção', 'Preenche email e palavra-passe.');
+      return;
+    }
+
+    if (registerMode && !name.trim()) {
+      Alert.alert('Atenção', 'Introduz o teu nome.');
+      return;
+    }
+
+    if (!API_URL) {
+      Alert.alert('Erro', 'URL da API não configurada.');
       return;
     }
 
     try {
       setLoading(true);
-      await onLogin(email.trim(), password);
+
+      const response = await fetch(
+        `${API_URL}/api/auth/${registerMode ? 'register' : 'login'}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(
+            registerMode
+              ? { name: name.trim(), email: email.trim(), password }
+              : { email: email.trim(), password }
+          ),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro de autenticação.');
+      }
+
+      if (registerMode) {
+        Alert.alert(
+          'Conta criada',
+          'Agora podes entrar com os teus dados.'
+        );
+        setRegisterMode(false);
+        return;
+      }
+
+      if (!result.session?.access_token || !result.user?.id) {
+        throw new Error('Resposta de autenticação inválida.');
+      }
+
+      onLoginSuccess(
+        result.session.access_token,
+        result.user.id
+      );
     } catch (error) {
       Alert.alert(
-        'Erro no acesso',
+        'Erro',
         error instanceof Error
           ? error.message
-          : 'Não foi possível entrar.'
+          : 'Não foi possível continuar.'
       );
     } finally {
       setLoading(false);
@@ -52,50 +97,62 @@ export default function LoginScreen({
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={onBack}>
-        <Text style={styles.back}>← Voltar</Text>
-      </Pressable>
+      <Text style={styles.logo}>NÔDJUNTA</Text>
+      <Text style={styles.subtitle}>MOBILIDADE</Text>
 
-      <Text style={styles.title}>Entrar</Text>
-
-      <Text style={styles.subtitle}>
-        {role === 'driver'
-          ? 'Acesso do motorista'
-          : 'Acesso do passageiro'}
+      <Text style={styles.title}>
+        {registerMode ? 'Criar conta' : 'Bem-vindo'}
       </Text>
 
-      <Text style={styles.label}>Email</Text>
+      {registerMode && (
+        <TextInput
+          style={styles.input}
+          placeholder="Nome completo"
+          value={name}
+          onChangeText={setName}
+        />
+      )}
 
       <TextInput
         style={styles.input}
-        placeholder="O teu email"
-        value={email}
-        onChangeText={setEmail}
+        placeholder="Email"
         keyboardType="email-address"
         autoCapitalize="none"
+        value={email}
+        onChangeText={setEmail}
       />
-
-      <Text style={styles.label}>Palavra-passe</Text>
 
       <TextInput
         style={styles.input}
-        placeholder="A tua palavra-passe"
+        placeholder="Palavra-passe"
+        secureTextEntry
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
       />
 
-      <Pressable
+      <TouchableOpacity
         style={styles.button}
-        onPress={handleLogin}
+        onPress={handleSubmit}
         disabled={loading}
       >
         {loading ? (
           <ActivityIndicator color="#FFFFFF" />
         ) : (
-          <Text style={styles.buttonText}>Entrar</Text>
+          <Text style={styles.buttonText}>
+            {registerMode ? 'Registar' : 'Entrar'}
+          </Text>
         )}
-      </Pressable>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => setRegisterMode(!registerMode)}
+      >
+        <Text style={styles.switchText}>
+          {registerMode
+            ? 'Já tens conta? Entrar'
+            : 'Ainda não tens conta? Criar conta'}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -103,51 +160,48 @@ export default function LoginScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: APP_COLORS.background,
-    padding: 24,
     justifyContent: 'center',
+    backgroundColor: '#F5F7FA',
+    padding: 25,
   },
-  back: {
-    color: APP_COLORS.primary,
-    fontSize: 16,
-    marginBottom: 35,
-  },
-  title: {
+  logo: {
     fontSize: 32,
-    fontWeight: '800',
-    color: APP_COLORS.black,
+    fontWeight: 'bold',
+    color: '#087A45',
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
-    color: APP_COLORS.gray,
-    marginTop: 8,
-    marginBottom: 35,
+    textAlign: 'center',
+    marginBottom: 40,
+    color: '#555',
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 8,
-    color: APP_COLORS.black,
+  title: {
+    fontSize: 25,
+    fontWeight: 'bold',
+    marginBottom: 25,
   },
   input: {
-    backgroundColor: APP_COLORS.white,
-    borderWidth: 1,
-    borderColor: '#DEE2E6',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
     borderRadius: 10,
-    padding: 15,
-    fontSize: 16,
-    marginBottom: 22,
+    marginBottom: 15,
+    borderWidth: 1,
+    borderColor: '#DDD',
   },
   button: {
-    backgroundColor: APP_COLORS.primary,
+    backgroundColor: '#087A45',
     padding: 17,
     borderRadius: 10,
-    alignItems: 'center',
     marginTop: 10,
   },
   buttonText: {
-    color: APP_COLORS.white,
-    fontSize: 16,
-    fontWeight: '700',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    fontWeight: 'bold',
+  },
+  switchText: {
+    color: '#087A45',
+    textAlign: 'center',
+    marginTop: 25,
   },
 });
