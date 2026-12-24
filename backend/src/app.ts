@@ -28,15 +28,21 @@ import {
 
 const app = express();
 
+// Segurança e configurações
 app.use(helmet());
+
 app.use(cors());
+
 app.use(express.json());
+
 app.use(morgan('dev'));
 
+// Limitação geral de pedidos
 app.use(generalLimiter);
 
+// Rota principal
 app.get('/', (_req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: 'Bem-vindo ao NÔDJUNTA MOBILIDADE API',
     project: 'NÔDJUNTA MOBILIDADE',
@@ -44,15 +50,21 @@ app.get('/', (_req, res) => {
   });
 });
 
+// Rotas públicas e de utilizadores
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/profile', profileRoutes);
+
+// Rotas de motoristas e viagens
 app.use('/api/driver', driverRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
+
+// Pagamentos e notificações
 app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
 
+// Rotas administrativas
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/stats', adminStatsRoutes);
 app.use('/api/admin/users', adminUsersRoutes);
@@ -60,6 +72,7 @@ app.use('/api/admin/users', adminUserDetailsRoutes);
 app.use('/api/admin/users', adminUserStatusRoutes);
 app.use('/api/admin/logs', adminLogsRoutes);
 
+// Rota não encontrada
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
@@ -67,6 +80,7 @@ app.use((_req, res) => {
   });
 });
 
+// Tratamento centralizado de erros
 app.use(errorHandler);
 
 export default app;
