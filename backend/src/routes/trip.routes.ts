@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
+import { requireAuth as authenticate } from '../middleware/auth.middleware';
 
 const router = Router();
 
@@ -29,11 +29,15 @@ router.post('/', authenticate, async (req, res) => {
       .select()
       .single();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
 
     return res.status(201).json({ trip: data });
   } catch {
-    return res.status(500).json({ error: 'Erro ao solicitar viagem.' });
+    return res.status(500).json({
+      error: 'Erro ao solicitar viagem.',
+    });
   }
 });
 
@@ -49,11 +53,15 @@ router.get('/', authenticate, async (req, res) => {
       .or(`passenger_id.eq.${userId},driver_id.eq.${userId}`)
       .order('created_at', { ascending: false });
 
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
 
     return res.json({ trips: data ?? [] });
   } catch {
-    return res.status(500).json({ error: 'Erro ao consultar viagens.' });
+    return res.status(500).json({
+      error: 'Erro ao consultar viagens.',
+    });
   }
 });
 
@@ -70,19 +78,26 @@ router.patch('/:id/accept', authenticate, async (req, res) => {
       .maybeSingle();
 
     if (driverError || !driver || !driver.is_verified) {
-      return res.status(403).json({ error: 'Motorista não autorizado.' });
+      return res.status(403).json({
+        error: 'Motorista não autorizado.',
+      });
     }
 
     const { data, error } = await supabase
       .from('trips')
-      .update({ driver_id: driverId, status: 'accepted' })
+      .update({
+        driver_id: driverId,
+        status: 'accepted',
+      })
       .eq('id', req.params.id)
       .eq('status', 'pending')
       .is('driver_id', null)
       .select()
       .maybeSingle();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
 
     if (!data) {
       return res.status(409).json({
@@ -90,9 +105,14 @@ router.patch('/:id/accept', authenticate, async (req, res) => {
       });
     }
 
-    return res.json({ message: 'Viagem aceite.', trip: data });
+    return res.json({
+      message: 'Viagem aceite.',
+      trip: data,
+    });
   } catch {
-    return res.status(500).json({ error: 'Erro ao aceitar viagem.' });
+    return res.status(500).json({
+      error: 'Erro ao aceitar viagem.',
+    });
   }
 });
 
@@ -111,7 +131,9 @@ router.patch('/:id/status', authenticate, async (req, res) => {
     ];
 
     if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Estado inválido.' });
+      return res.status(400).json({
+        error: 'Estado inválido.',
+      });
     }
 
     const { data, error } = await supabase
@@ -122,7 +144,9 @@ router.patch('/:id/status', authenticate, async (req, res) => {
       .select()
       .maybeSingle();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
 
     if (!data) {
       return res.status(404).json({
@@ -130,9 +154,14 @@ router.patch('/:id/status', authenticate, async (req, res) => {
       });
     }
 
-    return res.json({ message: 'Estado atualizado.', trip: data });
+    return res.json({
+      message: 'Estado atualizado.',
+      trip: data,
+    });
   } catch {
-    return res.status(500).json({ error: 'Erro ao atualizar viagem.' });
+    return res.status(500).json({
+      error: 'Erro ao atualizar viagem.',
+    });
   }
 });
 
