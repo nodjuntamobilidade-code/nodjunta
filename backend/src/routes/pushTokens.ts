@@ -1,20 +1,12 @@
-
 import { Router } from 'express';
-import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const user = (req as any).user;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Sessão inválida.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const user = res.locals.user;
+    const supabase = res.locals.supabase;
     const { token } = req.body;
 
     if (
@@ -46,14 +38,8 @@ router.post('/', authenticate, async (req, res) => {
 
 router.delete('/', authenticate, async (req, res) => {
   try {
-    const user = (req as any).user;
-    const accessToken = req.headers.authorization?.replace('Bearer ', '');
-
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Sessão inválida.' });
-    }
-
-    const supabase = getSupabaseClient(accessToken);
+    const user = res.locals.user;
+    const supabase = res.locals.supabase;
     const { token } = req.body;
 
     if (typeof token !== 'string') {
