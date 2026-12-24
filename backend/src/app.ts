@@ -8,10 +8,12 @@ import healthRoutes from './routes/health.routes';
 import authRoutes from './routes/auth.routes';
 import profileRoutes from './routes/profile.routes';
 import driverRoutes from './routes/driver.routes';
-import tripRoutes from './routes/trip.routes';
+import tripRoutes from './routes/trips.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
 import notificationRoutes from './routes/notification.routes';
+import locationRoutes from './routes/locations';
+import pushRoutes from './routes/push.routes';
 
 import adminRoutes from './routes/admin.routes';
 import adminStatsRoutes from './routes/admin-stats.routes';
@@ -23,21 +25,18 @@ import adminLogsRoutes from './routes/admin-logs.routes';
 import { errorHandler } from './middlewares/error.middleware';
 import {
   generalLimiter,
-  authLimiter
+  authLimiter,
 } from './middlewares/rate-limit.middleware';
 
 const app = express();
 
-// Segurança e configurações
+// Segurança
 app.use(helmet());
-
 app.use(cors());
-
 app.use(express.json());
-
 app.use(morgan('dev'));
 
-// Limitação geral de pedidos
+// Limitação de pedidos
 app.use(generalLimiter);
 
 // Rota principal
@@ -46,25 +45,29 @@ app.get('/', (_req, res) => {
     success: true,
     message: 'Bem-vindo ao NÔDJUNTA MOBILIDADE API',
     project: 'NÔDJUNTA MOBILIDADE',
-    version: '1.0.0'
+    version: '1.0.0',
   });
 });
 
-// Rotas públicas e de utilizadores
+// Rotas principais
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/profile', profileRoutes);
 
-// Rotas de motoristas e viagens
+// Motoristas e veículos
 app.use('/api/driver', driverRoutes);
-app.use('/api/trips', tripRoutes);
 app.use('/api/vehicles', vehicleRoutes);
+
+// Viagens e localização
+app.use('/api/trips', tripRoutes);
+app.use('/api/locations', locationRoutes);
 
 // Pagamentos e notificações
 app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
 
-// Rotas administrativas
+// Administração
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/stats', adminStatsRoutes);
 app.use('/api/admin/users', adminUsersRoutes);
@@ -76,11 +79,11 @@ app.use('/api/admin/logs', adminLogsRoutes);
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
-    message: 'Rota não encontrada.'
+    message: 'Rota não encontrada.',
   });
 });
 
-// Tratamento centralizado de erros
+// Tratamento de erros
 app.use(errorHandler);
 
 export default app;
