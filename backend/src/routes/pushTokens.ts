@@ -1,5 +1,6 @@
+
 import { Router } from 'express';
-import { supabase } from '../config/supabase';
+import { getSupabaseClient } from '../config/supabase';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
@@ -7,32 +8,32 @@ const router = Router();
 router.post('/', authenticate, async (req, res) => {
   try {
     const user = (req as any).user;
+    const accessToken = req.headers.authorization?.replace('Bearer ', '');
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Sessão inválida.' });
+    }
+
+    const supabase = getSupabaseClient(accessToken);
     const { token } = req.body;
 
     if (
       typeof token !== 'string' ||
       !/^(Expo|Exponent)PushToken\[[^\]]+\]$/.test(token)
     ) {
-      return res.status(400).json({
-        error: 'Token push inválido.',
-      });
+      return res.status(400).json({ error: 'Token push inválido.' });
     }
 
     const { error } = await supabase
       .from('push_tokens')
-      .upsert(
-        {
-          user_id: user.id,
-          token,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'token' }
-      );
+      .upsert({
+        user_id: user.id,
+        token,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'token' });
 
     if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
+      return res.status(400).json({ error: error.message });
     }
 
     return res.json({ success: true });
@@ -46,12 +47,17 @@ router.post('/', authenticate, async (req, res) => {
 router.delete('/', authenticate, async (req, res) => {
   try {
     const user = (req as any).user;
+    const accessToken = req.headers.authorization?.replace('Bearer ', '');
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Sessão inválida.' });
+    }
+
+    const supabase = getSupabaseClient(accessToken);
     const { token } = req.body;
 
     if (typeof token !== 'string') {
-      return res.status(400).json({
-        error: 'Token obrigatório.',
-      });
+      return res.status(400).json({ error: 'Token obrigatório.' });
     }
 
     const { error } = await supabase
@@ -61,9 +67,7 @@ router.delete('/', authenticate, async (req, res) => {
       .eq('token', token);
 
     if (error) {
-      return res.status(400).json({
-        error: error.message,
-      });
+      return res.status(400).json({ error: error.message });
     }
 
     return res.json({ success: true });
