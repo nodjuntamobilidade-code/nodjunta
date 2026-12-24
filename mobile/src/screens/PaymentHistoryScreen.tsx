@@ -7,7 +7,7 @@ import React, {
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   ActivityIndicator,
   RefreshControl,
   StyleSheet,
@@ -26,13 +26,11 @@ import { colors } from '../theme/colors';
 
 type Props = {
   token: string;
-  passengerId: string;
   onBack: () => void;
 };
 
 export default function PaymentHistoryScreen({
   token,
-  passengerId,
   onBack,
 }: Props) {
   const [payments, setPayments] =
@@ -49,21 +47,18 @@ export default function PaymentHistoryScreen({
     try {
       setError('');
 
-      const data = await getPaymentHistory(
-        token,
-        passengerId
-      );
+      const data = await getPaymentHistory(token);
 
       setPayments(data);
     } catch {
       setError(
-        'Não foi possível carregar o histórico de pagamentos.'
+        'Não foi possível carregar os pagamentos.'
       );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, passengerId]);
+  }, [token]);
 
   useEffect(() => {
     setLoading(true);
@@ -87,8 +82,21 @@ export default function PaymentHistoryScreen({
           size="large"
           color={colors.primary}
         />
+      ) : error ? (
+        <View style={styles.content}>
+          <Text style={styles.error}>
+            {error}
+          </Text>
+
+          <AppButton
+            title="Tentar novamente"
+            onPress={handleRefresh}
+          />
+        </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={payments}
+          keyExtractor={item => item.id}
           contentContainerStyle={styles.content}
           refreshControl={
             <RefreshControl
@@ -96,45 +104,27 @@ export default function PaymentHistoryScreen({
               onRefresh={handleRefresh}
             />
           }
-        >
-          {error ? (
-            <Text style={styles.error}>
-              {error}
+          ListEmptyComponent={
+            <Text style={styles.empty}>
+              Ainda não existem pagamentos registados.
             </Text>
-          ) : payments.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.text}>
-                Ainda não existem pagamentos
-                registados.
+          }
+          renderItem={({ item }) => (
+            <View style={styles.item}>
+              <Text style={styles.route}>
+                {item.origin} → {item.destination}
               </Text>
+
+              <PaymentCard
+                amount={Number(item.amount)}
+                status={item.status}
+                method={item.payment_method}
+                reference={item.id}
+                createdAt={item.created_at}
+              />
             </View>
-          ) : (
-            payments.map(item => (
-              <View
-                key={item.tripId}
-                style={styles.item}
-              >
-                <Text style={styles.route}>
-                  {item.origin} → {item.destination}
-                </Text>
-
-                <PaymentCard
-                  amount={item.amount}
-                  status={item.status}
-                  method={item.method}
-                  reference={item.reference}
-                  createdAt={item.created_at}
-                />
-              </View>
-            ))
           )}
-
-          <AppButton
-            title="Atualizar histórico"
-            onPress={handleRefresh}
-            variant="secondary"
-          />
-        </ScrollView>
+        />
       )}
     </View>
   );
@@ -151,6 +141,7 @@ const styles = StyleSheet.create({
   },
   item: {
     gap: 10,
+    marginBottom: 16,
   },
   route: {
     fontSize: 17,
@@ -158,17 +149,13 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   empty: {
-    padding: 20,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-  },
-  text: {
     fontSize: 16,
     textAlign: 'center',
     color: colors.text,
+    paddingVertical: 24,
   },
   error: {
-    fontSize: 15,
+    fontSize: 16,
     color: '#B91C1C',
     textAlign: 'center',
   },
