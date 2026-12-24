@@ -1,5 +1,6 @@
+
 import { Router } from 'express';
-import { requireAuth as authenticate } from '../middleware/auth.middleware';
+import { authenticate } from '../middlewares/auth.middleware';
 
 const router = Router();
 
