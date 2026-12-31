@@ -22,3 +22,4 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 }
 
 export const requireAuth = authenticate;
+export const authMiddleware = authenticate;
