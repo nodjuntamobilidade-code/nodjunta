@@ -10,7 +10,7 @@ import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trips.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
-import notificationRoutes from './routes/notifications';
+import notificationRoutes from './routes/notification';
 import locationRoutes from './routes/locations';
 import pushRoutes from './routes/push';
 
