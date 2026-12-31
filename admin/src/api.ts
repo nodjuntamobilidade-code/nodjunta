@@ -148,6 +148,30 @@ export const api = {
     };
   },
 
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return request<{ message: string }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      token: null,
+    });
+  },
+
+  async resetPassword(input: {
+    accessToken: string;
+    refreshToken: string;
+    password: string;
+  }): Promise<{ message: string }> {
+    return request<{ message: string }>('/api/auth/reset-password', {
+      method: 'POST',
+      token: null,
+      body: {
+        access_token: input.accessToken,
+        refresh_token: input.refreshToken,
+        password: input.password,
+      },
+    });
+  },
+
   async me(): Promise<Profile> {
     const result = await request<{ profile: Profile }>('/api/profile/me');
 

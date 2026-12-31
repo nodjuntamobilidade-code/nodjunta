@@ -4,6 +4,7 @@ import React, {
 } from 'react';
 
 import LoginScreen from './src/screens/LoginScreen';
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import LoadingScreen from './src/screens/LoadingScreen';
 import MainMenuScreen, {
   MenuPage,
@@ -46,6 +47,9 @@ export default function App() {
     useState<UserProfile | null>(null);
 
   const [loading, setLoading] = useState(true);
+
+  const [authPage, setAuthPage] =
+    useState<'login' | 'forgotPassword'>('login');
 
   const [page, setPage] =
     useState<AppPage>('home');
@@ -146,8 +150,19 @@ export default function App() {
   }
 
   if (!session || !profile) {
+    if (authPage === 'forgotPassword') {
+      return (
+        <ForgotPasswordScreen
+          onBack={() => setAuthPage('login')}
+        />
+      );
+    }
+
     return (
-      <LoginScreen onLogin={handleLogin} />
+      <LoginScreen
+        onLogin={handleLogin}
+        onForgotPassword={() => setAuthPage('forgotPassword')}
+      />
     );
   }
 

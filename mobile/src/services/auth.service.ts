@@ -20,6 +20,20 @@ export const authService = {
     );
   },
 
+  async forgotPassword(
+    email: string
+  ): Promise<{ success: boolean; message?: string }> {
+    return apiRequest<{ success: boolean; message?: string }>(
+      '/api/auth/forgot-password',
+      {
+        method: 'POST',
+        body: {
+          email,
+        },
+      }
+    );
+  },
+
   async register(data: {
     name: string;
     email: string;

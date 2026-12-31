@@ -159,6 +159,17 @@ button {
   font-size: 13px;
 }
 
+.notice {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(47, 163, 107, 0.12);
+  border: 1px solid rgba(47, 163, 107, 0.4);
+  color: #8fe3b5;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* ---------- Estrutura ---------- */
 .shell {
   display: flex;
