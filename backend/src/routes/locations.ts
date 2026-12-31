@@ -19,12 +19,12 @@ router.post('/update', authenticate, async (req, res) => {
     }
 
     const { data: driver, error: driverError } = await supabase
-      .from('drivers')
-      .select('id, is_verified')
+      .from('driver_profiles')
+      .select('id, verification_status')
       .eq('id', driverId)
       .maybeSingle();
 
-    if (driverError || !driver || !driver.is_verified) {
+    if (driverError || !driver || driver.verification_status !== 'approved') {
       return res.status(403).json({ error: 'Motorista não autorizado.' });
     }
 

@@ -15,7 +15,7 @@ export async function getProfile(
   }
 
   const response = await fetch(
-    `${API_URL.replace(/\/$/, '')}/users/me`,
+    `${API_URL.replace(/\/$/, '')}/api/profile/me`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

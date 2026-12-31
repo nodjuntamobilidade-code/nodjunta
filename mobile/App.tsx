@@ -10,7 +10,7 @@ import MainMenuScreen, {
 } from './src/screens/MainMenuScreen';
 
 import RequestTripScreen from './src/screens/RequestTripScreen';
-import DriverPage from './src/screens/DriverPage';
+import DriverScreen from './src/screens/DriverScreen';
 import DriverGPSScreen from './src/screens/DriverGPSScreen';
 import TripHistoryScreen from './src/screens/TripHistoryScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
@@ -167,7 +167,7 @@ export default function App() {
 
     case 'driver':
       return (
-        <DriverPage
+        <DriverScreen
           token={token}
           driverId={userId}
           onBack={goHome}

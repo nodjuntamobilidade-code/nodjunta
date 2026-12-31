@@ -43,7 +43,7 @@ router.get('/my-payments', async (req: Request, res: Response) => {
 
     const { data: trips, error: tripsError } = await supabase
       .from('trips')
-      .select('id, origin, destination')
+      .select('id, pickup_address, destination_address')
       .eq('passenger_id', user.id);
 
     if (tripsError) throw tripsError;
@@ -69,8 +69,8 @@ router.get('/my-payments', async (req: Request, res: Response) => {
 
       return {
         ...payment,
-        origin: trip?.origin ?? '',
-        destination: trip?.destination ?? '',
+        origin: trip?.pickup_address ?? '',
+        destination: trip?.destination_address ?? '',
       };
     });
 

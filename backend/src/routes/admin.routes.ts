@@ -163,4 +163,121 @@ router.patch(
   }
 );
 
+// LISTAR TODOS OS MOTORISTAS
+router.get(
+  '/drivers',
+  authMiddleware,
+  roleMiddleware('admin'),
+  async (_req, res) => {
+    try {
+      const supabase = res.locals.supabase;
+
+      const { data, error } = await supabase
+        .from('driver_profiles')
+        .select(`
+          id,
+          license_number,
+          verification_status,
+          is_online,
+          created_at,
+          profiles ( full_name, phone, is_active )
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Erro ao listar motoristas:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível listar os motoristas.'
+        });
+      }
+
+      return res.json({ success: true, drivers: data });
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao listar os motoristas.'
+      });
+    }
+  }
+);
+
+// LISTAR TODAS AS VIAGENS
+router.get(
+  '/trips',
+  authMiddleware,
+  roleMiddleware('admin'),
+  async (_req, res) => {
+    try {
+      const supabase = res.locals.supabase;
+
+      const { data, error } = await supabase
+        .from('trips')
+        .select(`
+          id,
+          pickup_address,
+          destination_address,
+          status,
+          estimated_price,
+          final_price,
+          created_at,
+          passenger:profiles!trips_passenger_id_fkey ( full_name, phone ),
+          driver:driver_profiles!trips_driver_id_fkey (
+            profiles ( full_name, phone )
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        console.error('Erro ao listar viagens:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível listar as viagens.'
+        });
+      }
+
+      return res.json({ success: true, trips: data });
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao listar as viagens.'
+      });
+    }
+  }
+);
+
+// LISTAR PAGAMENTOS
+router.get(
+  '/payments',
+  authMiddleware,
+  roleMiddleware('admin'),
+  async (_req, res) => {
+    try {
+      const supabase = res.locals.supabase;
+
+      const { data, error } = await supabase
+        .from('payments')
+        .select('id, trip_id, amount, currency, payment_method, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        console.error('Erro ao listar pagamentos:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Não foi possível listar os pagamentos.'
+        });
+      }
+
+      return res.json({ success: true, payments: data });
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno ao listar os pagamentos.'
+      });
+    }
+  }
+);
+
 export default router;

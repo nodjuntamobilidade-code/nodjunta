@@ -1,8 +1,16 @@
 import rateLimit from 'express-rate-limit';
 
+// Os limites podem ser ajustados por ambiente sem alterar o código.
+// Os valores por omissão são os de produção.
+function envLimit(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: envLimit('RATE_LIMIT_GENERAL', 100),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
@@ -13,7 +21,7 @@ export const generalLimiter = rateLimit({
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: envLimit('RATE_LIMIT_AUTH', 10),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
