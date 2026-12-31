@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: 16,
   },
   line: {

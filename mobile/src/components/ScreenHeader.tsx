@@ -36,9 +36,9 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.chrome,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
   },
   back: {
     alignSelf: 'flex-start',
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   title: {
-    color: colors.text,
+    color: colors.chromeText,
     fontSize: 22,
     fontWeight: 'bold',
   },

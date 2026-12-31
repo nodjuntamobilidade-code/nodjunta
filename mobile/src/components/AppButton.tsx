@@ -6,6 +6,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
+import { colors } from '../theme/colors';
+
 type Props = {
   title: string;
   onPress: () => void;
@@ -36,7 +38,9 @@ export default function AppButton({
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'secondary' ? '#087F5B' : '#FFFFFF'}
+          color={
+            variant === 'primary' ? colors.black : colors.primaryText
+          }
         />
       ) : (
         <Text
@@ -63,25 +67,26 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   primary: {
-    backgroundColor: '#087F5B',
+    backgroundColor: colors.primary,
   },
   secondary: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: '#087F5B',
+    borderColor: colors.primary,
   },
   danger: {
-    backgroundColor: '#B91C1C',
+    backgroundColor: colors.danger,
   },
   disabled: {
     opacity: 0.55,
   },
   text: {
-    color: '#FFFFFF',
+    // Texto preto sobre o dourado garante contraste legível.
+    color: colors.black,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   secondaryText: {
-    color: '#087F5B',
+    color: colors.primaryText,
   },
 });

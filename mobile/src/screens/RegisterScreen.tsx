@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   buttonText: {
-    color: APP_COLORS.white,
+    color: APP_COLORS.black,
     fontSize: 16,
     fontWeight: '700',
   },

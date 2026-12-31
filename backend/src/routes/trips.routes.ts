@@ -484,6 +484,24 @@ router.post('/:id/rate', authenticate, async (req, res) => {
       });
     }
 
+    // Uma viagem só pode ser avaliada uma vez. Verificamos antes do insert
+    // para devolver 409 sem provocar um erro de chave duplicada na base.
+    const { data: existing, error: existingError } = await supabase
+      .from('ratings')
+      .select('id')
+      .eq('trip_id', trip.id)
+      .maybeSingle();
+
+    if (existingError) {
+      return res.status(400).json({ error: existingError.message });
+    }
+
+    if (existing) {
+      return res.status(409).json({
+        error: 'Esta viagem já foi avaliada.',
+      });
+    }
+
     const { data, error } = await supabase
       .from('ratings')
       .insert({

@@ -1,17 +1,18 @@
 export const APP_CONFIG = {
   name: 'NÔDJUNTA MOBILIDADE',
-  slogan: 'A tua viagem, mais simples.',
+  slogan: 'Juntos chegamos mais longe.',
   version: '1.0.0',
   defaultLanguage: 'pt',
+  currency: 'XOF',
 };
 
 export const APP_COLORS = {
-  primary: '#087F5B',
-  secondary: '#F4A261',
-  background: '#F8F9FA',
+  primary: '#D4AF37',
+  secondary: '#0B0B0B',
+  background: '#FFFFFF',
   white: '#FFFFFF',
-  black: '#212529',
-  gray: '#6C757D',
-  danger: '#DC3545',
-  success: '#198754',
+  black: '#0B0B0B',
+  gray: '#6B7280',
+  danger: '#B91C1C',
+  success: '#1F9D63',
 };

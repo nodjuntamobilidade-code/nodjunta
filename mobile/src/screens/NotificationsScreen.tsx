@@ -14,6 +14,8 @@ import {
   markNotificationRead,
 } from '../services/notificationInbox';
 
+import { colors } from '../theme/colors';
+
 type Props = {
   token: string;
   onBack: () => void;
@@ -67,7 +69,7 @@ export default function NotificationsScreen({
       <Text style={styles.title}>Notificações</Text>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#087F5B" />
+        <ActivityIndicator size="large" color={colors.primary} />
       ) : (
         <FlatList
           data={items}
@@ -107,7 +109,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   back: {
-    color: '#087F5B',
+    color: colors.primaryText,
     fontSize: 16,
     marginBottom: 16,
   },
@@ -123,7 +125,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   unread: {
-    backgroundColor: '#DDF5E9',
+    backgroundColor: colors.primaryLight,
   },
   heading: {
     fontWeight: 'bold',

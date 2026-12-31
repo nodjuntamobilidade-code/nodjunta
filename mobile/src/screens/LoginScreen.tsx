@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import AppButton from '../components/AppButton';
+import { APP_CONFIG } from '../config/app';
 import { colors } from '../theme/colors';
 import { Session } from '../services/session';
 
@@ -102,8 +103,11 @@ export default function LoginScreen({ onLogin }: Props) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.container}
     >
-      <Text style={styles.brand}>NÔDJUNTA</Text>
-      <Text style={styles.subtitle}>Mobilidade</Text>
+      <View style={styles.banner}>
+        <Text style={styles.brand}>NÔDJUNTA</Text>
+        <Text style={styles.subtitle}>MOBILIDADE</Text>
+        <Text style={styles.slogan}>{APP_CONFIG.slogan}</Text>
+      </View>
 
       <Text style={styles.title}>
         {registering ? 'Criar conta' : 'Entrar'}
@@ -163,17 +167,36 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.background,
   },
+  banner: {
+    backgroundColor: colors.chrome,
+    borderRadius: 18,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    marginBottom: 28,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.primary,
+  },
   brand: {
-    fontSize: 38,
-    fontWeight: 'bold',
-    color: colors.primary,
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: 2,
+    color: colors.white,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 18,
-    color: colors.textSecondary,
+    marginTop: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 5,
+    color: colors.primary,
     textAlign: 'center',
-    marginBottom: 32,
+  },
+  slogan: {
+    marginTop: 12,
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: colors.chromeMuted,
+    textAlign: 'center',
   },
   title: {
     fontSize: 24,

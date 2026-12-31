@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.primaryText,
     marginBottom: 12,
   },
   line: {
