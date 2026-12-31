@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import AppButton from '../components/AppButton';
+import BrandLogo from '../components/BrandLogo';
 import { authService } from '../services/auth.service';
 import { colors } from '../theme/colors';
 
@@ -57,8 +58,7 @@ export default function ForgotPasswordScreen({ onBack }: Props) {
       contentContainerStyle={styles.container}
     >
       <View style={styles.banner}>
-        <Text style={styles.brand}>NÔDJUNTA</Text>
-        <Text style={styles.subtitle}>MOBILIDADE</Text>
+        <BrandLogo width={190} />
       </View>
 
       <Text style={styles.title}>Recuperar palavra-passe</Text>
@@ -101,27 +101,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   banner: {
+    alignItems: 'center',
     backgroundColor: colors.chrome,
     borderRadius: 18,
     paddingVertical: 20,
     marginBottom: 26,
     borderBottomWidth: 3,
     borderBottomColor: colors.primary,
-  },
-  brand: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: colors.white,
-    textAlign: 'center',
-  },
-  subtitle: {
-    marginTop: 6,
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 5,
-    color: colors.primary,
-    textAlign: 'center',
   },
   title: {
     fontSize: 22,

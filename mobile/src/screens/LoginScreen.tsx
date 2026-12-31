@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import AppButton from '../components/AppButton';
+import BrandLogo from '../components/BrandLogo';
 import { APP_CONFIG } from '../config/app';
 import { colors } from '../theme/colors';
 import { authService } from '../services/auth.service';
@@ -92,8 +93,7 @@ export default function LoginScreen({ onLogin, onForgotPassword }: Props) {
       contentContainerStyle={styles.container}
     >
       <View style={styles.banner}>
-        <Text style={styles.brand}>NÔDJUNTA</Text>
-        <Text style={styles.subtitle}>MOBILIDADE</Text>
+        <BrandLogo width={220} />
         <Text style={styles.slogan}>{APP_CONFIG.slogan}</Text>
       </View>
 
@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   banner: {
+    alignItems: 'center',
     backgroundColor: colors.chrome,
     borderRadius: 18,
     paddingVertical: 24,
@@ -217,21 +218,6 @@ const styles = StyleSheet.create({
     marginBottom: 28,
     borderBottomWidth: 3,
     borderBottomColor: colors.primary,
-  },
-  brand: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: colors.white,
-    textAlign: 'center',
-  },
-  subtitle: {
-    marginTop: 6,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 5,
-    color: colors.primary,
-    textAlign: 'center',
   },
   slogan: {
     marginTop: 12,

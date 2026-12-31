@@ -6,6 +6,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import BrandLogo from '../components/BrandLogo';
 import { APP_CONFIG } from '../config/app';
 import { colors } from '../theme/colors';
 
@@ -17,12 +18,8 @@ export default function LoadingScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.brandBlock}>
-        <View style={styles.mark}>
-          <Text style={styles.markLetter}>N</Text>
-        </View>
+        <BrandLogo width={250} style={styles.logo} />
 
-        <Text style={styles.brand}>NÔDJUNTA</Text>
-        <Text style={styles.subtitle}>MOBILIDADE</Text>
         <Text style={styles.slogan}>{APP_CONFIG.slogan}</Text>
       </View>
 
@@ -45,33 +42,8 @@ const styles = StyleSheet.create({
   brandBlock: {
     alignItems: 'center',
   },
-  mark: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    borderWidth: 3,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  logo: {
     marginBottom: 26,
-  },
-  markLetter: {
-    fontSize: 46,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  brand: {
-    fontSize: 34,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: colors.white,
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: 6,
-    color: colors.primary,
   },
   slogan: {
     marginTop: 18,
