@@ -1,34 +1,65 @@
+
 import { Request, Response, NextFunction } from 'express';
 
 export function roleMiddleware(...allowedRoles: string[]) {
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
     try {
       const user = res.locals.user;
       const supabase = res.locals.supabase;
 
-      if (!user) {
-        return res.status(401).json({ success: false, message: 'Não autorizado.' });
+      if (!user || !supabase) {
+        res.status(401).json({
+          success: false,
+          message: 'Não autorizado.'
+        });
+        return;
       }
 
-      // Tenta buscar o role na tabela profiles
-      let role = user.user_metadata?.role;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('role, is_active')
+        .eq('id', user.id)
+        .maybeSingle();
 
-      if (supabase) {
-        const { data } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (data?.role) role = data.role;
+      if (error || !data) {
+        res.status(403).json({
+          success: false,
+          message: 'Não foi possível verificar as permissões.'
+        });
+        return;
       }
 
-      if (!role || !allowedRoles.includes(role)) {
-        return res.status(403).json({ success: false, message: 'Acesso negado. Precisas de ser admin.' });
+      if (data.is_active === false) {
+        res.status(403).json({
+          success: false,
+          message: 'Conta desativada.'
+        });
+        return;
       }
+
+      if (!allowedRoles.includes(data.role)) {
+        res.status(403).json({
+          success: false,
+          message: 'Acesso negado. Não tens permissão.'
+        });
+        return;
+      }
+
+      res.locals.userRole = data.role;
 
       next();
-    } catch {
-      return res.status(500).json({ success: false, message: 'Erro ao verificar permissão.' });
+
+    } catch (error) {
+      console.error('Erro ao verificar permissões:', error);
+
+      res.status(500).json({
+        success: false,
+        message: 'Erro ao verificar permissão.'
+      });
     }
   };
 }
