@@ -22,3 +22,6 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 }
 
 export const requireAuth = authenticate;
+
+// As rotas administrativas importam este nome.
+export const authMiddleware = authenticate;

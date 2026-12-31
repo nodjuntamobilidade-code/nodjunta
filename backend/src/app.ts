@@ -10,7 +10,7 @@ import driverRoutes from './routes/driver.routes';
 import tripRoutes from './routes/trips.routes';
 import vehicleRoutes from './routes/vehicle.routes';
 import paymentRoutes from './routes/payment.routes';
-import notificationRoutes from './routes/notifications';
+import notificationRoutes from './routes/notification';
 import locationRoutes from './routes/locations';
 import pushRoutes from './routes/push';
 
@@ -28,6 +28,10 @@ import {
 } from './middlewares/rate-limit.middleware';
 
 const app = express();
+
+// O serviço corre atrás de um proxy (nginx/Render). Sem isto, a limitação de
+// pedidos e os registos vêem o IP do proxy em vez do do cliente.
+app.set('trust proxy', 1);
 
 // Segurança
 app.use(helmet());

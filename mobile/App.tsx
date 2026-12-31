@@ -4,13 +4,14 @@ import React, {
 } from 'react';
 
 import LoginScreen from './src/screens/LoginScreen';
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import LoadingScreen from './src/screens/LoadingScreen';
 import MainMenuScreen, {
   MenuPage,
 } from './src/screens/MainMenuScreen';
 
 import RequestTripScreen from './src/screens/RequestTripScreen';
-import DriverPage from './src/screens/DriverPage';
+import DriverScreen from './src/screens/DriverScreen';
 import DriverGPSScreen from './src/screens/DriverGPSScreen';
 import TripHistoryScreen from './src/screens/TripHistoryScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
@@ -46,6 +47,9 @@ export default function App() {
     useState<UserProfile | null>(null);
 
   const [loading, setLoading] = useState(true);
+
+  const [authPage, setAuthPage] =
+    useState<'login' | 'forgotPassword'>('login');
 
   const [page, setPage] =
     useState<AppPage>('home');
@@ -146,8 +150,19 @@ export default function App() {
   }
 
   if (!session || !profile) {
+    if (authPage === 'forgotPassword') {
+      return (
+        <ForgotPasswordScreen
+          onBack={() => setAuthPage('login')}
+        />
+      );
+    }
+
     return (
-      <LoginScreen onLogin={handleLogin} />
+      <LoginScreen
+        onLogin={handleLogin}
+        onForgotPassword={() => setAuthPage('forgotPassword')}
+      />
     );
   }
 
@@ -167,7 +182,7 @@ export default function App() {
 
     case 'driver':
       return (
-        <DriverPage
+        <DriverScreen
           token={token}
           driverId={userId}
           onBack={goHome}

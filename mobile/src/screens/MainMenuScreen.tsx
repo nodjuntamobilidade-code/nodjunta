@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 
 import AppButton from '../components/AppButton';
+import BrandLogo from '../components/BrandLogo';
 import { colors } from '../theme/colors';
 
 export type MenuPage =
@@ -41,10 +42,7 @@ export default function MainMenuScreen({
       contentContainerStyle={styles.content}
     >
       <View style={styles.header}>
-        <Text style={styles.brand}>NÔDJUNTA</Text>
-        <Text style={styles.subtitle}>
-          MOBILIDADE
-        </Text>
+        <BrandLogo width={180} />
       </View>
 
       <Text style={styles.sectionTitle}>
@@ -116,17 +114,14 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   header: {
+    alignItems: 'center',
     marginBottom: 24,
-  },
-  brand: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: colors.primary,
-  },
-  subtitle: {
-    fontSize: 16,
-    letterSpacing: 4,
-    color: colors.text,
+    backgroundColor: colors.chrome,
+    borderRadius: 18,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.primary,
   },
   sectionTitle: {
     fontSize: 22,

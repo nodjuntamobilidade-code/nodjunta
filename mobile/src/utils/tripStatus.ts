@@ -12,11 +12,11 @@ const statuses: Record<string, TripStatusInfo> = {
   },
   accepted: {
     label: 'Motorista atribuído',
-    color: colors.primary,
+    color: colors.primaryText,
   },
   in_progress: {
     label: 'Viagem em andamento',
-    color: colors.primary,
+    color: colors.primaryText,
   },
   completed: {
     label: 'Viagem concluída',

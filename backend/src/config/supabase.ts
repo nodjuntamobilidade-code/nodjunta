@@ -43,3 +43,32 @@ export function getSupabaseClient(
 
   return supabaseClient;
 }
+
+let serviceClient: SupabaseClient | null = null;
+
+/**
+ * Cliente com a chave de serviço.
+ *
+ * Utiliza-se apenas em operações do próprio servidor que o utilizador não pode
+ * autorizar diretamente (criar notificações para outra pessoa, por exemplo).
+ * Se a chave não estiver configurada, devolve null e o chamador decide.
+ */
+export function getServiceClient(): SupabaseClient | null {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceKey) {
+    return null;
+  }
+
+  if (!serviceClient) {
+    serviceClient = createClient(supabaseUrl, serviceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    });
+  }
+
+  return serviceClient;
+}

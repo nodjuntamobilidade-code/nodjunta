@@ -6,21 +6,28 @@ import {
   ScrollView,
   StyleSheet,
   Alert,
+  TouchableOpacity,
 } from 'react-native';
 
 import AppButton from '../components/AppButton';
+import BrandLogo from '../components/BrandLogo';
+import { APP_CONFIG } from '../config/app';
 import { colors } from '../theme/colors';
+import { authService } from '../services/auth.service';
 import { Session } from '../services/session';
 
 type Props = {
   onLogin: (session: Session) => void;
+  onForgotPassword: () => void;
 };
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+type Role = 'passenger' | 'driver';
 
-export default function LoginScreen({ onLogin }: Props) {
+export default function LoginScreen({ onLogin, onForgotPassword }: Props) {
   const [registering, setRegistering] = useState(false);
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<Role>('passenger');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,54 +38,37 @@ export default function LoginScreen({ onLogin }: Props) {
       return;
     }
 
-    if (registering && !name.trim()) {
-      Alert.alert('Atenção', 'Preenche o teu nome.');
-      return;
-    }
-
-    if (!API_URL) {
-      Alert.alert('Erro', 'API não configurada.');
+    if (registering && (!name.trim() || !phone.trim())) {
+      Alert.alert('Atenção', 'Preenche o teu nome e o número de telefone.');
       return;
     }
 
     setLoading(true);
 
     try {
-      const endpoint = registering ? 'register' : 'login';
-
-      const response = await fetch(
-        `${API_URL.replace(/\/$/, '')}/auth/${endpoint}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: email.trim().toLowerCase(),
-            password,
-            ...(registering ? { name: name.trim() } : {}),
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Falha na autenticação.');
-      }
-
       if (registering) {
+        await authService.register({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
+          password,
+          role,
+        });
+
         setRegistering(false);
         setPassword('');
+
         Alert.alert('Sucesso', 'Conta criada. Podes entrar.');
         return;
       }
 
-      const accessToken =
-        data.session?.access_token ?? data.access_token;
+      const data = await authService.login(
+        email.trim().toLowerCase(),
+        password
+      );
 
-      const userId =
-        data.user?.id ?? data.session?.user?.id;
+      const accessToken = data.session?.access_token;
+      const userId = data.user?.id ?? data.session?.user?.id;
 
       if (!accessToken || !userId) {
         throw new Error('Resposta de login inválida.');
@@ -102,20 +92,68 @@ export default function LoginScreen({ onLogin }: Props) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.container}
     >
-      <Text style={styles.brand}>NÔDJUNTA</Text>
-      <Text style={styles.subtitle}>Mobilidade</Text>
+      <View style={styles.banner}>
+        <BrandLogo width={220} />
+        <Text style={styles.slogan}>{APP_CONFIG.slogan}</Text>
+      </View>
 
       <Text style={styles.title}>
         {registering ? 'Criar conta' : 'Entrar'}
       </Text>
 
       {registering && (
-        <TextInput
-          style={styles.input}
-          placeholder="Nome completo"
-          value={name}
-          onChangeText={setName}
-        />
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Nome completo"
+            value={name}
+            onChangeText={setName}
+          />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Telefone (ex.: +245 955 000 000)"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+          />
+
+          <View style={styles.roles}>
+            <TouchableOpacity
+              style={[
+                styles.role,
+                role === 'passenger' && styles.roleActive,
+              ]}
+              onPress={() => setRole('passenger')}
+            >
+              <Text
+                style={[
+                  styles.roleText,
+                  role === 'passenger' && styles.roleTextActive,
+                ]}
+              >
+                Passageiro
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.role,
+                role === 'driver' && styles.roleActive,
+              ]}
+              onPress={() => setRole('driver')}
+            >
+              <Text
+                style={[
+                  styles.roleText,
+                  role === 'driver' && styles.roleTextActive,
+                ]}
+              >
+                Motorista
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </>
       )}
 
       <TextInput
@@ -143,15 +181,23 @@ export default function LoginScreen({ onLogin }: Props) {
       />
 
       <AppButton
-        title={
-          registering
-            ? 'Já tenho conta'
-            : 'Criar nova conta'
-        }
+        title={registering ? 'Já tenho conta' : 'Criar nova conta'}
         variant="secondary"
         disabled={loading}
         onPress={() => setRegistering(!registering)}
       />
+
+      {!registering && (
+        <TouchableOpacity
+          style={styles.forgot}
+          disabled={loading}
+          onPress={onForgotPassword}
+        >
+          <Text style={styles.forgotText}>
+            Esqueci-me da palavra-passe
+          </Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
 }
@@ -163,17 +209,22 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.background,
   },
-  brand: {
-    fontSize: 38,
-    fontWeight: 'bold',
-    color: colors.primary,
-    textAlign: 'center',
+  banner: {
+    alignItems: 'center',
+    backgroundColor: colors.chrome,
+    borderRadius: 18,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    marginBottom: 28,
+    borderBottomWidth: 3,
+    borderBottomColor: colors.primary,
   },
-  subtitle: {
-    fontSize: 18,
-    color: colors.textSecondary,
+  slogan: {
+    marginTop: 12,
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: colors.chromeMuted,
     textAlign: 'center',
-    marginBottom: 32,
   },
   title: {
     fontSize: 24,
@@ -188,5 +239,39 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 12,
     backgroundColor: colors.white,
+  },
+  roles: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  role: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  roleActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  roleText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  roleTextActive: {
+    color: colors.primaryText,
+  },
+  forgot: {
+    marginTop: 14,
+    alignItems: 'center',
+  },
+  forgotText: {
+    color: colors.primaryText,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

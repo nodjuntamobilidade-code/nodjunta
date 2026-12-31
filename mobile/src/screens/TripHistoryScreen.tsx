@@ -13,6 +13,8 @@ import {
   HistoryTrip,
 } from '../services/tripHistory';
 
+import { colors } from '../theme/colors';
+
 type Props = {
   token: string;
   onBack: () => void;
@@ -52,7 +54,7 @@ export default function TripHistoryScreen({
       <Text style={styles.title}>Histórico de viagens</Text>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#087F5B" />
+        <ActivityIndicator size="large" color={colors.primary} />
       ) : (
         <FlatList
           data={trips}
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   back: {
-    color: '#087F5B',
+    color: colors.primaryText,
     fontSize: 16,
     marginBottom: 16,
   },
@@ -119,7 +121,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   status: {
-    color: '#087F5B',
+    color: colors.primaryText,
     fontWeight: '600',
     marginBottom: 6,
   },

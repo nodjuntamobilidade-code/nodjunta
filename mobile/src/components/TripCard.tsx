@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.primaryText,
     marginTop: 12,
   },
   date: {

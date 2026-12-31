@@ -6,23 +6,27 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import BrandLogo from '../components/BrandLogo';
+import { APP_CONFIG } from '../config/app';
 import { colors } from '../theme/colors';
 
+/**
+ * Ecrã de abertura do NÔDJUNTA MOBILIDADE.
+ * Preto de fundo, emblema dourado e o slogan da marca.
+ */
 export default function LoadingScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.brand}>NÔDJUNTA</Text>
-      <Text style={styles.subtitle}>MOBILIDADE</Text>
+      <View style={styles.brandBlock}>
+        <BrandLogo width={250} style={styles.logo} />
 
-      <ActivityIndicator
-        size="large"
-        color={colors.primary}
-        style={styles.loader}
-      />
+        <Text style={styles.slogan}>{APP_CONFIG.slogan}</Text>
+      </View>
 
-      <Text style={styles.message}>
-        A carregar aplicação...
-      </Text>
+      <View style={styles.footer}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.message}>A carregar aplicação...</Text>
+      </View>
     </View>
   );
 }
@@ -32,23 +36,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: colors.chrome,
+    paddingHorizontal: 32,
   },
-  brand: {
-    fontSize: 38,
-    fontWeight: 'bold',
-    color: colors.primary,
+  brandBlock: {
+    alignItems: 'center',
   },
-  subtitle: {
-    fontSize: 17,
-    letterSpacing: 4,
-    color: colors.textSecondary,
+  logo: {
+    marginBottom: 26,
   },
-  loader: {
-    marginTop: 30,
+  slogan: {
+    marginTop: 18,
+    fontSize: 14,
+    fontStyle: 'italic',
+    textAlign: 'center',
+    color: colors.chromeMuted,
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 56,
+    alignItems: 'center',
   },
   message: {
-    marginTop: 12,
-    color: colors.textSecondary,
+    marginTop: 14,
+    fontSize: 13,
+    color: colors.chromeMuted,
   },
 });

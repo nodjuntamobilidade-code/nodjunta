@@ -6,6 +6,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import BrandLogo from './BrandLogo';
 import { colors } from '../theme/colors';
 
 type Props = {
@@ -19,13 +20,17 @@ export default function ScreenHeader({
 }: Props) {
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        onPress={onBack}
-        style={styles.back}
-      >
-        <Text style={styles.backText}>← Menu</Text>
-      </TouchableOpacity>
+      <View style={styles.topRow}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onBack}
+          style={styles.back}
+        >
+          <Text style={styles.backText}>← Menu</Text>
+        </TouchableOpacity>
+
+        <BrandLogo variant="mark" width={26} />
+      </View>
 
       <Text style={styles.title}>{title}</Text>
     </View>
@@ -36,12 +41,16 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.chrome,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   back: {
-    alignSelf: 'flex-start',
     paddingVertical: 8,
     paddingRight: 16,
   },
@@ -51,7 +60,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   title: {
-    color: colors.text,
+    color: colors.chromeText,
     fontSize: 22,
     fontWeight: 'bold',
   },

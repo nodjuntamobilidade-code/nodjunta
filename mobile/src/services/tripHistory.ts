@@ -19,7 +19,7 @@ export async function getTripHistory(
   }
 
   const response = await fetch(
-    `${API_URL.replace(/\/$/, '')}/trips`,
+    `${API_URL.replace(/\/$/, '')}/api/trips/my-trips`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -34,9 +34,18 @@ export async function getTripHistory(
     throw new Error(data.error || 'Erro ao carregar histórico.');
   }
 
-  const trips: HistoryTrip[] = Array.isArray(data)
-    ? data
-    : data.trips ?? [];
+  const raw = Array.isArray(data) ? data : data.trips ?? [];
+
+  const trips: HistoryTrip[] = raw.map((trip: any) => ({
+    id: trip.id,
+    passenger_id: trip.passenger_id,
+    driver_id: trip.driver_id,
+    origin: trip.pickup_address ?? '',
+    destination: trip.destination_address ?? '',
+    price: Number(trip.final_price ?? trip.estimated_price ?? 0),
+    status: trip.status,
+    created_at: trip.created_at,
+  }));
 
   return trips.filter(
     trip =>

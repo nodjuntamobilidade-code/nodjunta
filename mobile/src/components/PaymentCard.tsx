@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   amount: {
     fontSize: 30,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.primaryText,
   },
   value: {
     fontSize: 17,
